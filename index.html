@@ -3,436 +3,3840 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Pratibimb | Sync Desktop Wallpaper to Browser</title>
+    <title>Pratibimb | Rishabh Pandey</title>
+    <link rel="icon" type="image/png" sizes="48x48" href="extension/icons/favicon_48.png">
+
+    <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Jaro:opsz@6..72&family=Satoshi:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Jaro:opsz@6..72&family=Tangerine:wght@400;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
     <style>
+        @font-face {
+            font-family: 'Satoshi';
+            src: url("extension/fonts/Satoshi.ttf") format("truetype");
+            font-weight: 300 900;
+            font-display: swap;
+        }
+
         :root {
-            --bg-color: #0b0c10;
-            --surface: rgba(30, 32, 40, 0.6);
-            --surface-hover: rgba(45, 48, 60, 0.8);
-            --text-main: #f5f6f8;
-            --text-muted: #8b90a0;
-            --accent: #5e81ff;
-            --accent-glow: rgba(94, 129, 255, 0.4);
-            --border: rgba(255, 255, 255, 0.08);
+            --text-primary: rgba(255, 255, 255, 0.95);
+            --text-muted: rgba(255, 255, 255, 0.70);
+            --text-faint: rgba(255, 255, 255, 0.45);
+            --text-shadow-color: rgba(0, 0, 0, 0.60);
+            --accent: hsl(205, 85%, 70%);
+            --accent-glow: hsla(205, 85%, 70%, 0.35);
+            --accent-neon: hsl(205, 85%, 70%);
+            --surface: rgba(0, 0, 0, 0.38);
+            --surface-hover: rgba(0, 0, 0, 0.58);
+            --border: rgba(255, 255, 255, 0.20);
+            --border-focus: hsla(205, 85%, 70%, 0.70);
+            --shadow-base: rgba(0, 0, 0, 0.70);
+            --blur: blur(28px) saturate(140%);
+
+            --clock-text-primary: var(--text-primary);
+            --clock-shadow-base: var(--shadow-base);
+            --clock-text-shadow-color: var(--text-shadow-color);
+            --clock-accent: var(--accent);
+            --clock-accent-glow: var(--accent-glow);
+
+            --weather-text-primary: var(--text-primary);
+            --weather-shadow-base: var(--shadow-base);
+            --weather-text-shadow-color: var(--text-shadow-color);
+
+            --search-text-primary: var(--text-primary);
+            --search-text-muted: var(--text-muted);
+            --search-text-shadow-color: var(--text-shadow-color);
+            --search-accent: var(--accent);
+            --search-accent-glow: var(--accent-glow);
+            --search-accent-neon: var(--accent-neon);
+            --search-border-focus: var(--border-focus);
+            --search-surface: var(--surface);
+            --search-hover-highlight: hsla(205, 85%, 70%, 0.85);
+            --search-text-on-hover: rgba(0, 0, 0, 0.95);
+            --search-shadow-base: var(--shadow-base);
+
+            --links-surface: var(--surface);
+            --links-surface-hover: var(--surface-hover);
+            --links-border: var(--border);
+            --links-text-primary: var(--text-primary);
+            --links-hover-highlight: var(--accent);
+            --links-hover-highlight-glow: var(--accent-glow);
+            --links-shadow-base: var(--shadow-base);
+
+            --greeting-text-faint: var(--text-faint);
+            --greeting-shadow-base: var(--shadow-base);
+            --greeting-text-shadow-color: var(--text-shadow-color);
+
+            --idle-overlay-start: rgba(0, 0, 0, 0.08);
+            --idle-overlay-end: rgba(0, 0, 0, 0.22);
         }
 
         * {
+            box-sizing: border-box;
             margin: 0;
             padding: 0;
-            box-sizing: border-box;
         }
 
-        body {
-            background-color: var(--bg-color);
-            color: var(--text-main);
-            font-family: 'Satoshi', sans-serif;
-            line-height: 1.6;
-            overflow-x: hidden;
-            background-image: 
-                radial-gradient(circle at 15% 50%, rgba(94, 129, 255, 0.08), transparent 25%),
-                radial-gradient(circle at 85% 30%, rgba(188, 94, 255, 0.08), transparent 25%);
-            background-attachment: fixed;
+        html, body {
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            user-select: none;
+            -webkit-user-select: none;
+            font-family: 'Satoshi', 'Plus Jakarta Sans', -apple-system, sans-serif;
+            background-color: #000000;
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            transition: background-image 0.4s ease;
         }
 
-        /* Typography */
-        h1, h2, h3, .brand {
+        /* ── DESKTOP SURFACE ── */
+        .desktop-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            background: inherit;
+            background-size: cover;
+            background-position: center;
+            z-index: 1;
+            overflow: hidden;
+        }
+
+        /* Desktop Corner Clock Widget */
+        .desktop-corner-clock {
+            position: absolute;
+            top: 24px;
+            right: 28px;
+            text-align: right;
+            color: #ffffff;
+            text-shadow: 0 2px 14px rgba(0, 0, 0, 0.8);
+            z-index: 10;
+            pointer-events: none;
+        }
+
+        .desktop-corner-time {
             font-family: 'Jaro', sans-serif;
-            font-weight: normal;
+            font-size: 32px;
+            line-height: 1;
+            letter-spacing: -0.5px;
+            transform: scaleY(1.15);
+            display: inline-block;
         }
 
-        .brand {
-            font-size: 2rem;
-            letter-spacing: 2px;
-            color: var(--text-main);
-            text-decoration: none;
+        .desktop-corner-date {
+            font-size: 11px;
+            font-weight: 500;
+            letter-spacing: 0.14em;
             text-transform: uppercase;
+            color: rgba(255, 255, 255, 0.85);
+            margin-top: 4px;
         }
 
-        .brand span {
-            color: var(--accent);
-        }
-
-        /* Layout */
-        .container {
-            max-width: 1100px;
-            margin: 0 auto;
-            padding: 0 24px;
-        }
-
-        header {
-            padding: 40px 0;
+        /* ── DESKTOP ICONS (NON-DUPLICATE OS ICONS) ── */
+        .desktop-icons {
+            position: absolute;
+            top: 24px;
+            left: 24px;
             display: flex;
-            justify-content: space-between;
-            align-items: center;
+            flex-direction: column;
+            gap: 18px;
+            z-index: 20;
         }
 
-        .github-link {
-            color: var(--text-muted);
-            text-decoration: none;
-            transition: color 0.2s;
+        .desktop-shortcut {
             display: flex;
+            flex-direction: column;
             align-items: center;
-            gap: 8px;
-            font-weight: 500;
-        }
-
-        .github-link:hover {
-            color: var(--text-main);
-        }
-
-        /* Hero Section */
-        .hero {
-            text-align: center;
-            padding: 80px 0 60px;
-        }
-
-        .hero h1 {
-            font-size: 5rem;
-            line-height: 1.1;
-            margin-bottom: 24px;
-            background: linear-gradient(135deg, #fff, #aeb5cc);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-        }
-
-        .hero p {
-            font-size: 1.25rem;
-            color: var(--text-muted);
-            max-width: 600px;
-            margin: 0 auto 48px;
-        }
-
-        /* Terminal Block */
-        .terminal {
-            background: rgba(10, 11, 15, 0.8);
-            border: 1px solid var(--border);
-            border-radius: 12px;
-            padding: 20px 24px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            max-width: 700px;
-            margin: 0 auto;
-            box-shadow: 0 20px 40px rgba(0,0,0,0.4), 0 0 0 1px var(--border) inset;
-            backdrop-filter: blur(12px);
-            text-align: left;
-        }
-
-        .terminal code {
-            font-family: 'Consolas', 'Monaco', monospace;
-            color: #aeb5cc;
-            font-size: 0.95rem;
-            white-space: nowrap;
-            overflow-x: auto;
-        }
-
-        .terminal .keyword { color: #ff7b72; }
-        .terminal .string { color: #a5d6ff; }
-
-        .copy-btn {
-            background: var(--surface);
-            border: 1px solid var(--border);
-            color: var(--text-main);
-            padding: 8px 16px;
-            border-radius: 6px;
+            gap: 6px;
+            width: 82px;
+            padding: 8px 4px;
+            border-radius: 10px;
             cursor: pointer;
-            font-family: 'Satoshi', sans-serif;
-            font-weight: 500;
-            transition: all 0.2s;
+            transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+            border: 1px solid transparent;
+        }
+
+        .desktop-shortcut:hover {
+            background: rgba(255, 255, 255, 0.12);
+            border-color: rgba(255, 255, 255, 0.25);
+            backdrop-filter: blur(12px);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+        }
+
+        .desktop-shortcut:active {
+            transform: scale(0.96);
+        }
+
+        .shortcut-icon-wrap {
+            width: 46px;
+            height: 46px;
             display: flex;
             align-items: center;
-            gap: 8px;
-            flex-shrink: 0;
-            margin-left: 16px;
+            justify-content: center;
+            filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.45));
+            transition: transform 0.2s;
         }
 
-        .copy-btn:hover {
-            background: var(--surface-hover);
-            border-color: var(--text-muted);
+        .desktop-shortcut:hover .shortcut-icon-wrap {
+            transform: scale(1.08);
         }
 
-        .copy-btn.copied {
-            background: #238636;
-            border-color: #2ea043;
+        .shortcut-icon-wrap svg {
+            width: 100%;
+            height: 100%;
+        }
+
+        .shortcut-label {
+            font-size: 11.5px;
+            font-weight: 500;
+            color: #ffffff;
+            text-align: center;
+            letter-spacing: 0.02em;
+            text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9), 0 2px 8px rgba(0, 0, 0, 0.8);
+            line-height: 1.25;
+            padding: 2px 6px;
+            border-radius: 4px;
+        }
+
+        /* ── REAL CLEAN DESKTOP DOCK (BOTTOM CENTER) ── */
+        .desktop-dock {
+            position: fixed;
+            bottom: 16px;
+            left: 50%;
+            transform: translateX(-50%);
+            height: 60px;
+            background: rgba(14, 16, 22, 0.65);
+            backdrop-filter: blur(30px) saturate(180%);
+            -webkit-backdrop-filter: blur(30px) saturate(180%);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            border-radius: 18px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 0 14px;
+            z-index: 1000;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6), inset 0 1px 1px rgba(255, 255, 255, 0.2);
+            transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .dock-item {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.2s;
             color: #fff;
         }
 
-        /* Showcase Grid */
-        .showcase {
-            padding: 60px 0;
+        .dock-item:hover {
+            transform: translateY(-8px) scale(1.15);
+            background: rgba(255, 255, 255, 0.12);
         }
 
-        .showcase-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 24px;
+        .dock-item img, .dock-item svg {
+            width: 26px;
+            height: 26px;
+            object-fit: contain;
+            filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.4));
         }
 
-        .showcase-item {
-            position: relative;
-            border-radius: 16px;
+        .dock-dot {
+            position: absolute;
+            bottom: 3px;
+            width: 4px;
+            height: 4px;
+            border-radius: 50%;
+            background: var(--search-accent-neon);
+            box-shadow: 0 0 6px var(--search-accent-neon);
+            display: none;
+        }
+
+        .dock-item.running .dock-dot {
+            display: block;
+        }
+
+        .dock-tooltip {
+            position: absolute;
+            top: -36px;
+            background: rgba(10, 12, 16, 0.9);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 500;
+            color: #fff;
+            white-space: nowrap;
+            pointer-events: none;
+            opacity: 0;
+            transform: translateY(4px);
+            transition: all 0.15s ease;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+        }
+
+        .dock-item:hover .dock-tooltip {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .dock-separator {
+            width: 1px;
+            height: 28px;
+            background: rgba(255, 255, 255, 0.14);
+            margin: 0 2px;
+        }
+
+        /* ── DRAGGABLE & RESIZABLE BROWSER WINDOW ── */
+        .browser-window {
+            position: absolute;
+            top: 40px;
+            left: 140px;
+            width: min(84vw, 1140px);
+            height: min(76vh, 680px);
+            min-width: 520px;
+            min-height: 420px;
+            background: rgba(14, 16, 22, 0.88);
+            backdrop-filter: blur(35px) saturate(180%);
+            -webkit-backdrop-filter: blur(35px) saturate(180%);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            border-radius: 14px;
+            box-shadow: 0 30px 80px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.06);
+            display: flex;
+            flex-direction: column;
             overflow: hidden;
-            border: 1px solid var(--border);
-            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
-            aspect-ratio: 16/9;
+            z-index: 50;
         }
 
-        .showcase-item img {
+        .browser-window.is-maximized {
+            top: 0 !important;
+            left: 0 !important;
+            width: 100vw !important;
+            height: calc(100vh - 84px) !important;
+            border-radius: 0 !important;
+            border: none !important;
+        }
+
+        .browser-window.is-minimized {
+            display: none !important;
+        }
+
+        /* Resize Handles */
+        .resize-handle {
+            position: absolute;
+            z-index: 100;
+        }
+        .rh-r { top: 0; right: 0; width: 8px; height: 100%; cursor: ew-resize; }
+        .rh-b { bottom: 0; left: 0; height: 8px; width: 100%; cursor: ns-resize; }
+        .rh-l { top: 0; left: 0; width: 8px; height: 100%; cursor: ew-resize; }
+        .rh-t { top: 0; left: 0; height: 8px; width: 100%; cursor: ns-resize; }
+        .rh-br { bottom: 0; right: 0; width: 14px; height: 14px; cursor: nwse-resize; }
+        .rh-bl { bottom: 0; left: 0; width: 14px; height: 14px; cursor: nesw-resize; }
+
+        /* Window Header / Tabstrip */
+        .window-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 12px 0 12px;
+            background: rgba(10, 11, 15, 0.95);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            cursor: grab;
+            overflow: hidden;
+        }
+
+        .window-header:active {
+            cursor: grabbing;
+        }
+
+        /* Strictly hide any vertical scrollbars for tabs */
+        .tabstrip-left {
+            display: flex;
+            align-items: flex-end;
+            gap: 6px;
+            overflow-x: auto;
+            overflow-y: hidden !important;
+            flex-grow: 1;
+            scrollbar-width: none !important;
+            -ms-overflow-style: none !important;
+        }
+
+        .tabstrip-left::-webkit-scrollbar {
+            display: none !important;
+            width: 0 !important;
+            height: 0 !important;
+        }
+
+        .window-dots {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            padding: 0 8px 8px 4px;
+            cursor: default;
+        }
+
+        .w-dot {
+            width: 11px;
+            height: 11px;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: opacity 0.2s, transform 0.15s;
+        }
+        .w-dot:hover { opacity: 0.85; transform: scale(1.1); }
+        .dot-close { background: #ff5f56; }
+        .dot-min { background: #ffbd2e; }
+        .dot-max { background: #27c93f; }
+
+        /* Browser Tabs */
+        .b-tab {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 7px 14px;
+            border-radius: 8px 8px 0 0;
+            font-size: 12px;
+            font-weight: 500;
+            letter-spacing: 0.01em;
+            color: var(--text-muted);
+            background: transparent;
+            border: 1px solid transparent;
+            border-bottom: none;
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+            white-space: nowrap;
+        }
+
+        .b-tab:hover {
+            color: var(--text-primary);
+            background: rgba(255, 255, 255, 0.06);
+        }
+
+        .b-tab.active {
+            color: var(--text-primary);
+            background: rgba(20, 22, 30, 0.96);
+            border-color: rgba(255, 255, 255, 0.14);
+        }
+
+        .b-tab.active::after {
+            content: '';
+            position: absolute;
+            bottom: -1px;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: rgba(20, 22, 30, 0.96);
+        }
+
+        .b-tab img, .b-tab svg {
+            width: 15px;
+            height: 15px;
+            flex-shrink: 0;
+        }
+
+        .b-tab-close {
+            font-size: 14px;
+            line-height: 1;
+            margin-left: 4px;
+            color: var(--text-faint);
+            border-radius: 50%;
+            width: 15px;
+            height: 15px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Browser Toolbar (Address bar) */
+        .browser-toolbar {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 7px 14px;
+            background: rgba(16, 18, 24, 0.96);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            cursor: default;
+        }
+
+        .nav-buttons {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            color: var(--text-muted);
+        }
+
+        .nav-btn {
+            background: none;
+            border: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .nav-btn:hover {
+            background: rgba(255, 255, 255, 0.1);
+            color: var(--text-primary);
+        }
+        .nav-btn svg { width: 14px; height: 14px; }
+
+        .address-bar {
+            flex-grow: 1;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: rgba(0, 0, 0, 0.35);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 99px;
+            padding: 4px 12px;
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .address-left {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .address-left svg {
+            width: 12px;
+            height: 12px;
+            color: var(--search-accent-neon);
+        }
+
+        .address-badge {
+            font-size: 10px;
+            font-weight: 600;
+            padding: 1px 7px;
+            border-radius: 99px;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: var(--search-accent-neon);
+        }
+
+        /* ── BROWSER VIEWPORT & TAB CONTENT CONTROLLERS ── */
+        .browser-viewport {
+            flex-grow: 1;
+            position: relative;
+            overflow: hidden !important;
+            background: #000000;
+            scrollbar-width: none !important;
+        }
+
+        .browser-viewport::-webkit-scrollbar {
+            display: none !important;
+            width: 0 !important;
+            height: 0 !important;
+        }
+
+        .tab-content-view {
+            position: absolute;
+            inset: 0;
+            display: none !important;
             width: 100%;
             height: 100%;
-            object-fit: cover;
-            display: block;
-            transition: transform 0.4s ease;
+            overflow: hidden !important;
+            scrollbar-width: none !important;
         }
 
-        .showcase-item:hover img {
+        .tab-content-view::-webkit-scrollbar {
+            display: none !important;
+            width: 0 !important;
+            height: 0 !important;
+        }
+
+        .tab-content-view.active {
+            display: block !important;
+        }
+
+        #view-github.tab-content-view.active {
+            display: flex !important;
+        }
+
+        /* ═══════════════════════════════════════════════════════════
+           TAB 1: EXTENSION NEW TAB (PIXEL-PERFECT REPLICA)
+           ═══════════════════════════════════════════════════════════ */
+        .view-newtab {
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            inset: 0;
+            overflow: hidden !important;
+            scrollbar-width: none !important;
+        }
+
+        .view-newtab::-webkit-scrollbar {
+            display: none !important;
+            width: 0 !important;
+        }
+
+        .nt-shell {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: clamp(20px, 4.5vh, 46px) clamp(22px, 5vw, 60px);
+            box-sizing: border-box;
+            z-index: 10;
+            overflow: hidden !important;
+        }
+
+        /* Top Bar */
+        .nt-top {
+            width: 100%;
+            max-width: 1400px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            position: relative;
+            z-index: 10;
+        }
+
+        .nt-time {
+            font-family: 'Jaro', sans-serif;
+            font-weight: 300;
+            font-size: clamp(52px, 7.2vw, 92px);
+            line-height: 0.85;
+            letter-spacing: -2px;
+            color: var(--clock-text-primary);
+            text-shadow: 0 8px 32px var(--clock-shadow-base, var(--shadow-base)), 0 2px 8px var(--clock-text-shadow-color);
+            display: inline-block;
+            transform: scaleY(1.2);
+            cursor: pointer;
+            transition: opacity 0.8s ease;
+        }
+
+        .nt-time em {
+            font-style: normal;
+            color: var(--clock-accent);
+            animation: blink 1s step-end infinite;
+            text-shadow: 0 0 24px var(--clock-accent-glow);
+        }
+
+        .nt-time-ampm {
+            font-size: 0.35em;
+            letter-spacing: 0.08em;
+            margin-left: 10px;
+            font-weight: 300;
+        }
+
+        @keyframes blink { 50% { opacity: 0.4; } }
+
+        .nt-date {
+            margin-top: 12px;
+            font-size: 12px;
+            font-weight: 500;
+            letter-spacing: 0.16em;
+            text-transform: uppercase;
+            color: var(--clock-text-primary);
+            text-shadow: 0 1px 4px var(--clock-text-shadow-color);
+            transition: opacity 0.8s ease;
+        }
+
+        /* Weather */
+        .nt-weather {
+            text-align: left;
+            text-shadow: 0 4px 16px var(--weather-shadow-base, var(--shadow-base)), 0 1px 4px var(--weather-text-shadow-color);
+            transition: opacity 0.8s ease;
+        }
+
+        .nt-wx-row {
+            display: flex;
+            align-items: baseline;
+            justify-content: flex-start;
+            gap: 8px;
+        }
+
+        .nt-wx-icon {
+            width: 26px;
+            height: 26px;
+            background-color: var(--weather-text-primary);
+            -webkit-mask-size: contain;
+            -webkit-mask-repeat: no-repeat;
+            -webkit-mask-position: center;
+            mask-size: contain;
+            mask-repeat: no-repeat;
+            mask-position: center;
+            display: inline-block;
+        }
+
+        .nt-wx-temp {
+            font-family: 'Jaro', sans-serif;
+            font-weight: 300;
+            font-size: clamp(42px, 5.5vw, 72px);
+            line-height: 0.85;
+            letter-spacing: -1px;
+            color: var(--weather-text-primary);
+            display: inline-block;
+            transform: scaleY(1.2);
+        }
+
+        .nt-wx-info-sub {
+            margin-top: 12px;
+            font-size: 12px;
+            font-weight: 500;
+            letter-spacing: 0.16em;
+            text-transform: uppercase;
+            color: var(--weather-text-primary);
+        }
+
+        /* Middle Search Bar */
+        .nt-mid {
+            width: 100%;
+            max-width: 580px;
+            margin: auto auto;
+            position: relative;
+            z-index: 100;
+        }
+
+        .nt-search-wrap {
+            position: relative;
+            width: 100%;
+            border-radius: 99px;
+            padding: 1px;
+            background: linear-gradient(135deg, 
+                rgba(255, 255, 255, 0.15), 
+                var(--search-accent-neon), 
+                rgba(255, 255, 255, 0.35), 
+                var(--search-border-focus),
+                rgba(255, 255, 255, 0.15)
+            );
+            background-size: 300% 100%;
+            animation: border-flow 8s linear infinite;
+            transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.4s;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+        }
+
+        @keyframes border-flow {
+            0% { background-position: 0% 50%; }
+            100% { background-position: 300% 50%; }
+        }
+
+        .nt-search-wrap:focus-within {
             transform: scale(1.02);
         }
 
-        .showcase-label {
+        .nt-search-icon {
             position: absolute;
-            bottom: 16px;
-            left: 16px;
-            background: rgba(0, 0, 0, 0.6);
-            backdrop-filter: blur(8px);
-            padding: 6px 12px;
+            left: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--search-text-muted);
+            pointer-events: none;
+            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+            opacity: 0.70;
+            z-index: 5;
+        }
+
+        .nt-search {
+            width: 100%;
+            padding: 13.5px 54px 13.5px 48px;
+            background: rgba(18, 18, 18, 0.78);
+            backdrop-filter: blur(35px) saturate(180%);
+            -webkit-backdrop-filter: blur(35px) saturate(180%);
+            border: none;
+            border-radius: 99px;
+            font-family: 'Satoshi', sans-serif;
+            font-size: 13.5px;
+            font-weight: 300;
+            letter-spacing: 0.06em;
+            color: var(--search-text-primary);
+            caret-color: var(--search-accent-neon);
+            outline: none;
+            transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), color 0.5s ease;
+            text-shadow: 0 1px 4px var(--search-text-shadow-color);
+            user-select: text;
+            -webkit-user-select: text;
+            box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.12);
+        }
+
+        .nt-search::placeholder {
+            color: var(--search-text-muted);
+            letter-spacing: 0.08em;
+            opacity: 0.8;
+            transition: all 0.3s;
+        }
+
+        .nt-search:focus::placeholder {
+            opacity: 0;
+            transform: translateX(8px);
+        }
+
+        /* Idle clock inside search bar */
+        .nt-search-idle-clock {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%) scaleY(1.2);
+            font-family: 'Jaro', sans-serif;
+            font-weight: 300;
+            font-size: clamp(18px, 2.2vw, 26px);
+            letter-spacing: -0.5px;
+            color: var(--search-text-muted);
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.8s ease;
+            white-space: nowrap;
+            text-shadow: 0 1px 6px var(--search-text-shadow-color);
+        }
+
+        .nt-search-idle-clock em {
+            font-style: normal;
+            color: var(--search-accent);
+            animation: blink 1s step-end infinite;
+            text-shadow: 0 0 16px var(--search-accent-glow);
+        }
+
+        /* Bottom Bar */
+        .nt-bottom {
+            width: 100%;
+            max-width: 1400px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: relative;
+            z-index: 10;
+        }
+
+        .nt-links {
+            display: flex;
+            gap: 8px;
+        }
+
+        .nt-link {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 44px;
+            height: 44px;
+            background: var(--links-surface);
+            backdrop-filter: var(--blur);
+            -webkit-backdrop-filter: var(--blur);
+            border: 1px solid var(--links-border);
+            border-radius: 10px;
+            color: var(--links-text-primary);
+            text-decoration: none;
+            cursor: pointer;
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            user-select: none;
+            box-shadow: 0 8px 24px var(--links-shadow-base, var(--shadow-base)), inset 0 1px 1px rgba(255,255,255,0.25);
+        }
+
+        .nt-link:hover, .nt-link:focus-visible {
+            background: var(--links-surface-hover);
+            border-color: var(--links-hover-highlight);
+            color: var(--links-hover-highlight);
+            transform: translateY(-2px);
+            box-shadow: 0 12px 32px var(--links-hover-highlight-glow), inset 0 1px 1px rgba(255,255,255,0.3);
+            outline: none;
+        }
+
+        .nt-link svg {
+            flex-shrink: 0;
+            transition: all 0.25s;
+            filter: drop-shadow(0 1px 2px rgba(0,0,0,0.3));
+        }
+
+        .nt-greeting {
+            font-family: 'Tangerine', cursive;
+            font-weight: 700;
+            font-size: 32px;
+            color: var(--greeting-text-faint);
+            text-shadow: 0 2px 8px var(--greeting-shadow-base, var(--shadow-base)), 0 1px 4px var(--greeting-text-shadow-color);
+            transition: opacity 0.8s ease;
+        }
+
+        /* Idle Mode State */
+        .view-newtab.is-idle #nt-weather,
+        .view-newtab.is-idle #nt-time,
+        .view-newtab.is-idle #nt-date,
+        .view-newtab.is-idle #nt-greeting,
+        .view-newtab.is-idle .nt-link {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .view-newtab.is-idle .nt-search {
+            color: transparent !important;
+            text-shadow: none !important;
+        }
+
+        .view-newtab.is-idle .nt-search::placeholder {
+            color: transparent !important;
+        }
+
+        .view-newtab.is-idle .nt-search-icon {
+            opacity: 0;
+        }
+
+        .view-newtab.is-idle .nt-search-idle-clock {
+            opacity: 1;
+        }
+
+        .view-newtab::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: var(--idle-overlay-end, rgba(0, 0, 0, 0.18));
+            pointer-events: none;
+            z-index: 5;
+            opacity: 0;
+            transition: opacity 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .view-newtab.is-idle::after {
+            opacity: 1;
+            animation: shadow-breath 4.5s ease-in-out infinite;
+        }
+
+        @keyframes shadow-breath {
+            0%, 100% { background-color: var(--idle-overlay-start, rgba(0, 0, 0, 0.08)); }
+            50%      { background-color: var(--idle-overlay-end, rgba(0, 0, 0, 0.22)); }
+        }
+
+        /* ── IN-TAB CUSTOMIZE DRAWER ── */
+        .customize-drawer {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            bottom: 20px;
+            width: 320px;
+            background: rgba(14, 16, 22, 0.92);
+            backdrop-filter: var(--blur);
+            -webkit-backdrop-filter: var(--blur);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+            z-index: 500;
+            display: none;
+            flex-direction: column;
+            gap: 18px;
+            animation: drawerIn 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            overflow-y: auto;
+        }
+
+        .customize-drawer.open {
+            display: flex;
+        }
+
+        @keyframes drawerIn {
+            from { opacity: 0; transform: translateX(20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .cust-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            padding-bottom: 12px;
+        }
+
+        .cust-header h3 {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .cust-close-btn {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            font-size: 20px;
+            cursor: pointer;
+            line-height: 1;
+        }
+        .cust-close-btn:hover { color: var(--text-primary); }
+
+        .cust-item {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .cust-label {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--text-muted);
+        }
+
+        .cust-pills {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .cust-pill-btn {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            color: var(--text-muted);
+            padding: 5px 12px;
             border-radius: 8px;
-            font-size: 0.85rem;
-            font-weight: 500;
+            font-size: 11.5px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .cust-pill-btn:hover {
+            color: var(--text-primary);
+            background: rgba(255, 255, 255, 0.12);
+        }
+
+        .cust-pill-btn.active {
+            background: rgba(255, 255, 255, 0.2);
+            color: #fff;
+            border-color: var(--search-accent-neon);
+        }
+
+        /* ═══════════════════════════════════════════════════════════
+           TAB 2: INSTALLATION TAB
+           ═══════════════════════════════════════════════════════════ */
+        .view-install {
+            overflow-y: auto;
+            overflow-x: hidden;
+            padding: 36px clamp(16px, 4vw, 56px);
+            background: rgba(12, 14, 18, 0.94);
+            color: var(--text-primary);
+            scrollbar-width: thin;
+            box-sizing: border-box;
+            width: 100%;
+        }
+
+        .view-install::-webkit-scrollbar { width: 5px; }
+        .view-install::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 99px;
+        }
+
+        .inner-content-wrap {
+            max-width: 820px;
+            width: 100%;
+            margin: 0 auto;
+            box-sizing: border-box;
+        }
+
+        .tab-page-header {
+            margin-bottom: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+
+        .tab-page-title {
+            font-size: 1.8rem;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .install-os-nav {
+            display: flex;
+            gap: 6px;
+            background: rgba(255, 255, 255, 0.06);
+            padding: 4px;
+            border-radius: 10px;
             border: 1px solid rgba(255, 255, 255, 0.1);
         }
 
-        /* Content Sections */
-        .section {
-            padding: 60px 0;
-        }
-
-        .section h2 {
-            font-size: 2.5rem;
-            margin-bottom: 32px;
-            text-align: center;
-        }
-
-        .features-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-            gap: 24px;
-        }
-
-        .card {
-            background: var(--surface);
-            border: 1px solid var(--border);
-            border-radius: 16px;
-            padding: 32px;
-            backdrop-filter: blur(12px);
-        }
-
-        .card h3 {
-            font-size: 1.5rem;
-            margin-bottom: 12px;
-            color: var(--text-main);
-        }
-
-        .card p {
+        .install-os-btn {
+            background: none;
+            border: none;
+            padding: 6px 16px;
+            border-radius: 7px;
+            font-family: inherit;
+            font-size: 0.82rem;
+            font-weight: 600;
             color: var(--text-muted);
-            font-size: 1rem;
-        }
-
-        /* Install Steps */
-        .install-box {
-            background: var(--surface);
-            border: 1px solid var(--border);
-            border-radius: 16px;
-            padding: 40px;
-            margin-bottom: 24px;
-        }
-
-        .install-box h3 {
-            font-size: 1.8rem;
-            margin-bottom: 20px;
+            cursor: pointer;
+            transition: all 0.2s;
             display: flex;
             align-items: center;
+            gap: 7px;
+        }
+
+        .install-os-btn.active {
+            background: rgba(255, 255, 255, 0.14);
+            color: var(--text-primary);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+        }
+
+        .install-box {
+            background: rgba(22, 25, 34, 0.7);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 14px;
+            padding: clamp(16px, 3vw, 24px) clamp(16px, 3.5vw, 28px);
+            margin-bottom: 20px;
+            box-sizing: border-box;
+            max-width: 100%;
+            overflow: hidden;
+        }
+
+        .install-steps {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            margin-bottom: 20px;
+            padding: 0;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        .install-step-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 14px;
+            font-size: 0.92rem;
+            color: var(--text-muted);
+            line-height: 1.5;
+            width: 100%;
+            max-width: 100%;
+            min-width: 0;
+            box-sizing: border-box;
+        }
+
+        .install-step-content {
+            flex: 1 1 auto;
+            min-width: 0;
+            width: 100%;
+            max-width: 100%;
+            box-sizing: border-box;
+        }
+
+        .step-idx {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid var(--search-accent-neon);
+            color: var(--search-accent-neon);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+            font-weight: 700;
+            flex-shrink: 0;
+            margin-top: 1px;
+        }
+
+        .terminal-row {
+            background: #090a0e;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            border-radius: 8px;
+            padding: 10px 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-top: 8px;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.6);
+            width: 100%;
+            max-width: 100%;
+            min-width: 0;
+            box-sizing: border-box;
+            overflow: hidden;
+        }
+
+        .terminal-row code {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: clamp(0.74rem, 1.6vw, 0.86rem);
+            color: #d1d5db;
+            overflow-x: auto;
+            white-space: nowrap;
+            flex: 1 1 auto;
+            min-width: 0;
+            padding: 4px 0;
+            scrollbar-width: thin;
+        }
+
+        .terminal-row code::-webkit-scrollbar {
+            height: 4px;
+        }
+
+        .terminal-row code::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.04);
+            border-radius: 4px;
+        }
+
+        .terminal-row code::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.25);
+            border-radius: 4px;
+        }
+
+        .t-copy-btn {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            color: var(--text-primary);
+            padding: 6px 14px;
+            border-radius: 6px;
+            font-family: 'Satoshi', sans-serif;
+            font-size: 0.78rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
+            transition: all 0.2s;
+        }
+            transition: all 0.2s;
+        }
+
+        .t-copy-btn:hover {
+            background: rgba(255, 255, 255, 0.18);
+        }
+
+        .t-copy-btn.copied {
+            background: #10b981;
+            color: #fff;
+            border-color: #10b981;
+        }
+
+        .callout-box {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 14px 18px;
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            font-size: 0.86rem;
+            color: var(--text-muted);
+            line-height: 1.5;
+        }
+
+        .callout-box svg {
+            color: var(--search-accent-neon);
+            flex-shrink: 0;
+            margin-top: 2px;
+        }
+
+        /* ═══════════════════════════════════════════════════════════
+           TAB 3: GITHUB TAB (CLEAN, NO EXTRA TEXT)
+           ═══════════════════════════════════════════════════════════ */
+        .view-github {
+            overflow-y: auto;
+            padding: 48px clamp(20px, 4vw, 56px);
+            background: rgba(12, 14, 18, 0.94);
+            color: var(--text-primary);
+            align-items: center;
+            justify-content: center;
+        }
+
+        .gh-clean-card {
+            background: rgba(22, 25, 34, 0.75);
+            backdrop-filter: var(--blur);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 18px;
+            padding: 38px 44px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+            text-align: center;
+            max-width: 520px;
+            width: 100%;
+            margin: auto;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .gh-clean-logo {
+            width: 54px;
+            height: 54px;
+            color: #ffffff;
+            margin-bottom: 4px;
+        }
+
+        .gh-clean-title {
+            font-size: 2rem;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+
+        .gh-clean-tagline {
+            font-size: 0.98rem;
+            color: var(--text-muted);
+            line-height: 1.5;
+        }
+
+        .gh-clean-badges {
+            display: flex;
+            gap: 8px;
+            margin: 6px 0;
+        }
+
+        .gh-mini-badge {
+            font-size: 11px;
+            font-weight: 600;
+            padding: 3px 10px;
+            border-radius: 99px;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: var(--search-accent-neon);
+        }
+
+        .btn-launch-gh {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            background: var(--search-accent-neon);
+            color: #050608;
+            padding: 12px 28px;
+            border-radius: 99px;
+            font-family: inherit;
+            font-size: 0.9rem;
+            font-weight: 700;
+            text-decoration: none;
+            transition: all 0.25s;
+            box-shadow: 0 4px 18px var(--search-accent-glow);
+            margin-top: 8px;
+        }
+
+        .btn-launch-gh:hover {
+            transform: translateY(-2px);
+            filter: brightness(1.1);
+        }
+
+        /* ═══════════════════════════════════════════════════════════
+           GENERIC DESKTOP WINDOWS (THIS PC, RECYCLE BIN, DEV NOTES, TERMINAL)
+           ═══════════════════════════════════════════════════════════ */
+        .generic-os-window {
+            position: absolute;
+            background: rgba(18, 20, 26, 0.92);
+            backdrop-filter: blur(35px) saturate(180%);
+            -webkit-backdrop-filter: blur(35px) saturate(180%);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            border-radius: 12px;
+            box-shadow: 0 25px 70px rgba(0, 0, 0, 0.8);
+            display: none;
+            flex-direction: column;
+            overflow: hidden;
+            z-index: 60;
+        }
+
+        .generic-os-window.open {
+            display: flex;
+        }
+
+        .os-window-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 14px;
+            height: 38px;
+            min-height: 38px;
+            background: rgba(12, 14, 18, 0.96);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            cursor: grab;
+            box-sizing: border-box;
+            user-select: none;
+        }
+        .os-window-header:active { cursor: grabbing; }
+
+        .os-window-title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12.5px;
+            font-weight: 600;
+            color: var(--text-primary);
+            height: 100%;
+            line-height: 1;
+        }
+
+        .os-window-title svg {
+            display: block;
+            flex-shrink: 0;
+        }
+
+        .os-window-header .window-dots {
+            padding: 0 !important;
+            margin: 0 !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            height: 100% !important;
+            cursor: default;
+        }
+
+        .os-window-header .w-dot {
+            width: 12px;
+            height: 12px;
+            margin: 0 !important;
+            padding: 0 !important;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            cursor: pointer;
+            box-sizing: border-box;
+            transition: opacity 0.2s, transform 0.15s;
+        }
+
+        .os-window-header .dot-close {
+            background: #ff5f56;
+            box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.25);
+            position: relative;
+        }
+
+        .os-window-header .dot-close:hover {
+            opacity: 0.9;
+            transform: scale(1.12);
+        }
+
+        .os-window-header .dot-close::before {
+            content: "×";
+            font-size: 11px;
+            font-weight: 700;
+            line-height: 1;
+            color: rgba(0, 0, 0, 0.65);
+            opacity: 0;
+            transition: opacity 0.15s;
+            margin-top: -1px;
+        }
+
+        .os-window-header:hover .dot-close::before {
+            opacity: 0.8;
+        }
+
+        .os-window-body {
+            padding: 18px;
+            overflow-y: auto;
+            color: var(--text-primary);
+        }
+
+        /* Wallpapers Folder Window */
+        #folderWindow {
+            top: 60px;
+            left: 200px;
+            width: min(85vw, 680px);
+            max-height: 520px;
+        }
+
+        .folder-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
             gap: 12px;
         }
 
-        .install-box ol {
-            padding-left: 20px;
-            color: var(--text-muted);
-            margin-bottom: 24px;
+        .wallpaper-card {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            overflow: hidden;
+            cursor: pointer;
+            transition: all 0.25s;
+            display: flex;
+            flex-direction: column;
         }
-        
-        .install-box li {
+
+        .wallpaper-card:hover {
+            transform: translateY(-3px);
+            border-color: var(--search-accent-neon);
+            box-shadow: 0 10px 24px rgba(0, 0, 0, 0.4), 0 0 16px var(--search-accent-glow);
+        }
+
+        .wallpaper-card.active {
+            border-color: var(--search-accent-neon);
+            box-shadow: 0 0 14px var(--search-accent-glow);
+        }
+
+        .wp-thumb {
+            width: 100%;
+            aspect-ratio: 16/10;
+            object-fit: cover;
+            display: block;
+        }
+
+        .wp-title {
+            padding: 7px 10px;
+            font-size: 11px;
+            font-weight: 500;
+            color: var(--text-primary);
+            text-align: center;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .wp-upload-card {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            aspect-ratio: 16/10;
+            border: 1.5px dashed rgba(255, 255, 255, 0.25);
+            border-radius: 10px;
+            cursor: pointer;
+            color: var(--text-muted);
+            transition: all 0.2s;
+            padding: 10px;
+            text-align: center;
+            font-size: 11px;
+            font-weight: 500;
+        }
+
+        .wp-upload-card:hover {
+            border-color: var(--search-accent-neon);
+            color: var(--text-primary);
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        /* This PC Window */
+        #thisPcWindow {
+            top: 80px;
+            left: 220px;
+            width: min(85vw, 560px);
+        }
+
+        .drive-box {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 14px;
             margin-bottom: 12px;
         }
 
-        .install-box li strong {
-            color: var(--text-main);
+        .drive-progress-bar {
+            width: 100%;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.12);
+            border-radius: 99px;
+            margin-top: 6px;
+            overflow: hidden;
         }
 
-        .warning {
-            background: rgba(255, 123, 114, 0.1);
-            border: 1px solid rgba(255, 123, 114, 0.3);
-            border-radius: 8px;
-            padding: 16px;
-            margin-bottom: 24px;
-            color: #ff7b72;
-            font-size: 0.95rem;
+        .drive-fill {
+            height: 100%;
+            width: 17.2%; /* C: */
+            background: var(--search-accent-neon);
+            border-radius: 99px;
         }
 
-        footer {
-            text-align: center;
-            padding: 40px 0;
+        /* Recycle Bin Window */
+        #recycleBinWindow {
+            top: 100px;
+            left: 240px;
+            width: min(85vw, 540px);
+        }
+
+        .trash-item-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 9px 12px;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 6px;
+            margin-bottom: 6px;
+            font-size: 12px;
+        }
+
+        .trash-item-row:hover {
+            background: rgba(255, 255, 255, 0.07);
+        }
+
+        /* Dev Notes Window */
+        #devNotesWindow {
+            top: 120px;
+            left: 260px;
+            width: min(85vw, 520px);
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .notes-content {
+            font-size: 12px;
+            line-height: 1.6;
+            color: #d1d5db;
+            white-space: pre-wrap;
+        }
+
+        /* ═══════════════════════════════════════════════════════════
+           MUSIC PLAYER WINDOW (#musicPlayerWindow)
+           ═══════════════════════════════════════════════════════════ */
+        #musicPlayerWindow {
+            top: 110px;
+            left: 190px;
+            width: min(92vw, 410px);
+            z-index: 70;
+        }
+
+        .mp-now-playing {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            background: linear-gradient(135deg, rgba(236, 72, 153, 0.12), rgba(168, 85, 247, 0.08));
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 12px;
+            padding: 14px;
+            margin-bottom: 14px;
+        }
+
+        /* Vinyl Record */
+        .mp-vinyl-wrap {
+            position: relative;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: radial-gradient(circle, #2d1825 0%, #15161c 65%, #0d0e12 100%);
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.6), 0 0 0 2px rgba(255, 255, 255, 0.08);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            animation: spinVinyl 10s linear infinite;
+            animation-play-state: paused;
+        }
+
+        .mp-vinyl-wrap.playing {
+            animation-play-state: running;
+            box-shadow: 0 4px 18px rgba(0, 0, 0, 0.6), 0 0 16px rgba(236, 72, 153, 0.35);
+        }
+
+        @keyframes spinVinyl {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .mp-vinyl-grooves {
+            position: absolute;
+            inset: 6px;
+            border-radius: 50%;
+            border: 1px dashed rgba(255, 255, 255, 0.14);
+        }
+
+        .mp-vinyl-center {
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #ec4899, #8b5cf6);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 6px rgba(236, 72, 153, 0.6);
+        }
+
+        .mp-vinyl-hole {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: #090a0e;
+        }
+
+        /* Track Meta */
+        .mp-track-meta {
+            flex-grow: 1;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+
+        .mp-track-title {
+            font-size: 13.5px;
+            font-weight: 700;
+            color: #fff;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            letter-spacing: -0.2px;
+        }
+
+        .mp-track-artist {
+            font-size: 11.5px;
             color: var(--text-muted);
-            border-top: 1px solid var(--border);
-            margin-top: 60px;
-            font-size: 0.9rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
 
-        @media (max-width: 768px) {
-            .hero h1 { font-size: 3.5rem; }
-            .showcase-grid { grid-template-columns: 1fr; }
-            .terminal { flex-direction: column; gap: 16px; align-items: stretch; }
-            .terminal code { text-align: center; }
-            .copy-btn { margin-left: 0; justify-content: center; }
-            .install-box { padding: 24px; }
+        /* Equalizer Bars */
+        .mp-viz-bars {
+            display: flex;
+            align-items: flex-end;
+            gap: 3px;
+            height: 14px;
+            margin-top: 4px;
+        }
+
+        .mp-viz-bar {
+            width: 3px;
+            height: 3px;
+            background: #ec4899;
+            border-radius: 99px;
+            transition: height 0.15s ease;
+        }
+
+        .mp-viz-bars.playing .mp-viz-bar:nth-child(1) { animation: bounceBar 0.9s ease-in-out infinite alternate; }
+        .mp-viz-bars.playing .mp-viz-bar:nth-child(2) { animation: bounceBar 0.65s ease-in-out infinite alternate 0.15s; }
+        .mp-viz-bars.playing .mp-viz-bar:nth-child(3) { animation: bounceBar 1.1s ease-in-out infinite alternate 0.3s; }
+        .mp-viz-bars.playing .mp-viz-bar:nth-child(4) { animation: bounceBar 0.8s ease-in-out infinite alternate 0.05s; }
+        .mp-viz-bars.playing .mp-viz-bar:nth-child(5) { animation: bounceBar 1s ease-in-out infinite alternate 0.2s; }
+
+        @keyframes bounceBar {
+            0% { height: 3px; }
+            50% { height: 14px; background: #f472b6; }
+            100% { height: 5px; }
+        }
+
+        /* Progress Scrubber */
+        .mp-progress-container {
+            margin-bottom: 12px;
+        }
+
+        .mp-time-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 10.5px;
+            color: var(--text-muted);
+            font-family: 'JetBrains Mono', monospace;
+            margin-bottom: 5px;
+        }
+
+        .mp-progress-bar {
+            width: 100%;
+            height: 5px;
+            background: rgba(255, 255, 255, 0.12);
+            border-radius: 99px;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+            transition: height 0.15s;
+        }
+
+        .mp-progress-bar:hover {
+            height: 7px;
+        }
+
+        .mp-progress-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #ec4899, #f472b6);
+            border-radius: 99px;
+            box-shadow: 0 0 8px rgba(236, 72, 153, 0.6);
+            transition: width 0.1s linear;
+        }
+
+        /* Controls */
+        .mp-controls-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 16px;
+            margin-bottom: 14px;
+        }
+
+        .mp-btn {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            padding: 6px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+
+        .mp-btn:hover {
+            color: #fff;
+            transform: scale(1.12);
+        }
+
+        .mp-btn.active {
+            color: #ec4899;
+        }
+
+        .mp-btn-main {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #ec4899, #a855f7);
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 16px rgba(236, 72, 153, 0.4);
+            cursor: pointer;
+            border: none;
+            transition: all 0.2s;
+        }
+
+        .mp-btn-main:hover {
+            transform: scale(1.08);
+            box-shadow: 0 6px 22px rgba(236, 72, 153, 0.6);
+        }
+
+        /* Volume Row */
+        .mp-volume-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 0 6px;
+            margin-bottom: 14px;
+        }
+
+        .mp-vol-slider {
+            flex-grow: 1;
+            accent-color: #ec4899;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 99px;
+            cursor: pointer;
+        }
+
+        /* Playlist */
+        .mp-playlist-title {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .mp-playlist-list {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            max-height: 150px;
+            overflow-y: auto;
+            scrollbar-width: thin;
+        }
+
+        .mp-track-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 7px 10px;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid transparent;
+            cursor: pointer;
+            transition: all 0.18s;
+            font-size: 12px;
+        }
+
+        .mp-track-item:hover {
+            background: rgba(255, 255, 255, 0.07);
+        }
+
+        .mp-track-item.active {
+            background: rgba(236, 72, 153, 0.15);
+            border-color: rgba(236, 72, 153, 0.35);
+            color: #fff;
+        }
+
+        .mp-track-num {
+            font-size: 11px;
+            font-family: 'JetBrains Mono', monospace;
+            color: var(--text-faint);
+            width: 16px;
+            text-align: center;
+        }
+
+        .mp-track-item.active .mp-track-num {
+            color: #ec4899;
+            font-weight: 700;
+        }
+
+        .mp-track-name {
+            flex-grow: 1;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            font-weight: 500;
+        }
+
+        /* ── CLEAN TOAST (NO ICONS / NO EMOJIS) ── */
+        .toast-notify {
+            position: fixed;
+            bottom: 88px;
+            left: 50%;
+            transform: translateX(-50%) translateY(30px);
+            background: rgba(18, 20, 26, 0.94);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            padding: 9px 20px;
+            border-radius: 99px;
+            font-size: 0.84rem;
+            font-weight: 500;
+            color: #ffffff;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+            z-index: 3000;
+        }
+
+        .toast-notify.show {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+        }
+
+        /* ═══════════════════════════════════════════════════════════
+           CUSTOM OS CONTEXT MENU
+           ═══════════════════════════════════════════════════════════ */
+        .os-context-menu {
+            position: fixed;
+            background: rgba(18, 20, 26, 0.94);
+            backdrop-filter: blur(35px) saturate(180%);
+            -webkit-backdrop-filter: blur(35px) saturate(180%);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            border-radius: 12px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8), 0 0 1px 1px rgba(255, 255, 255, 0.1);
+            padding: 6px;
+            min-width: 220px;
+            z-index: 99999;
+            display: none;
+            flex-direction: column;
+            user-select: none;
+            opacity: 0;
+            transform: scale(0.96);
+            transform-origin: top left;
+            transition: opacity 0.12s ease, transform 0.12s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .os-context-menu.active {
+            display: flex;
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        .ctx-item {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 7px 10px;
+            border-radius: 7px;
+            font-size: 12.5px;
+            font-weight: 500;
+            color: rgba(255, 255, 255, 0.88);
+            cursor: pointer;
+            transition: background 0.12s, color 0.12s;
+        }
+
+        .ctx-item:hover {
+            background: rgba(255, 255, 255, 0.12);
+            color: #ffffff;
+        }
+
+        .ctx-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-grow: 1;
+        }
+
+        .ctx-left svg {
+            flex-shrink: 0;
+            opacity: 0.85;
+            transition: opacity 0.12s;
+        }
+
+        .ctx-item:hover .ctx-left svg {
+            opacity: 1;
+        }
+
+        .ctx-kbd {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 10.5px;
+            color: rgba(255, 255, 255, 0.45);
+            letter-spacing: -0.2px;
+        }
+
+        .ctx-chevron {
+            opacity: 0.5;
+            flex-shrink: 0;
+        }
+
+        .ctx-separator {
+            height: 1px;
+            background: rgba(255, 255, 255, 0.1);
+            margin: 4px 6px;
+        }
+
+        /* Submenus */
+        .ctx-item.has-sub:hover > .ctx-submenu {
+            display: flex;
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        .ctx-submenu {
+            display: none;
+            position: absolute;
+            top: -4px;
+            left: 100%;
+            margin-left: 4px;
+            background: rgba(18, 20, 26, 0.96);
+            backdrop-filter: blur(35px) saturate(180%);
+            -webkit-backdrop-filter: blur(35px) saturate(180%);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            border-radius: 12px;
+            box-shadow: 0 16px 45px rgba(0, 0, 0, 0.8);
+            padding: 6px;
+            min-width: 180px;
+            flex-direction: column;
+            z-index: 100000;
+            opacity: 0;
+            transform: scale(0.96);
+            transform-origin: top left;
+            transition: opacity 0.12s ease, transform 0.12s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .ctx-submenu.flip-left {
+            left: auto;
+            right: 100%;
+            margin-left: 0;
+            margin-right: 4px;
+            transform-origin: top right;
+        }
+
+        .ctx-item.has-sub {
+            position: relative;
+        }
+
+        .ctx-item.has-sub:hover > .ctx-submenu,
+        .ctx-submenu:hover {
+            display: flex;
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        /* Invisible bridge so mouse moving from parent to submenu never loses hover */
+        .ctx-submenu::before {
+            content: "";
+            position: absolute;
+            top: -8px;
+            bottom: -8px;
+            left: -12px;
+            width: 16px;
+        }
+
+        .ctx-submenu.flip-left::before {
+            left: auto;
+            right: -12px;
+        }
+
+        .ctx-check {
+            width: 16px;
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--search-accent-neon, #38bdf8);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 2px;
+        }
+
+        /* ── Desktop Icon Sizing & Visibility Modifiers ── */
+        .desktop-icons.icons-large .desktop-shortcut {
+            width: 96px;
+            gap: 8px;
+            padding: 10px 6px;
+        }
+        .desktop-icons.icons-large .shortcut-icon-wrap {
+            width: 58px;
+            height: 58px;
+        }
+        .desktop-icons.icons-large .shortcut-label {
+            font-size: 13px;
+        }
+
+        .desktop-icons.icons-small .desktop-shortcut {
+            width: 70px;
+            gap: 4px;
+            padding: 6px 2px;
+        }
+        .desktop-icons.icons-small .shortcut-icon-wrap {
+            width: 36px;
+            height: 36px;
+        }
+        .desktop-icons.icons-small .shortcut-label {
+            font-size: 10.5px;
+        }
+
+        .desktop-icons.is-hidden {
+            display: none !important;
         }
     </style>
 </head>
-<body>
+<body style="background-image: url('assets/wallpapers/hillock-waters.jpg');">
 
-    <div class="container">
-        <header>
-            <a href="#" class="brand">Prati<span>bimb</span></a>
-            <a href="https://github.com/SunTzv/Pratibimb" class="github-link" target="_blank">
-                <svg height="24" width="24" viewBox="0 0 16 16" fill="currentColor">
-                    <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"></path>
-                </svg>
-                GitHub
-            </a>
-        </header>
+    <!-- Hidden File Input for Custom Wallpaper Import -->
+    <input type="file" id="imageInput" accept="image/*" style="display:none;" onchange="handleImageFile(this.files)">
 
-        <section class="hero">
-            <h1>Your browser finally has<br>the same energy as your desktop.</h1>
-            <p>Pratibimb (Hindi for reflection) is a Chromium extension that syncs your Windows or Linux desktop wallpaper to your New Tab page — live, automatically, every time.</p>
-            
-            <div class="terminal">
-                <code><span class="keyword">irm</span> <span class="string">https://raw.githubusercontent.com/SunTzv/Pratibimb/main/install/install.ps1</span> | iex</code>
-                <button class="copy-btn" onclick="copyInstall('win')">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
-                    Copy Windows Install
-                </button>
-            </div>
-        </section>
+    <!-- Desktop Wallpaper Canvas -->
+    <div class="desktop-canvas" id="desktopCanvas">
 
-        <section class="showcase">
-            <div class="showcase-grid">
-                <div class="showcase-item">
-                    <img src="assets/hydrated_sap.png" alt="Hydrated Sap Wallpaper">
-                    <div class="showcase-label">Active State</div>
-                </div>
-                <div class="showcase-item">
-                    <img src="assets/night_light.png" alt="Night Light Wallpaper">
-                    <div class="showcase-label">Active State</div>
-                </div>
-                <div class="showcase-item">
-                    <img src="assets/old_town_of_bern.png" alt="Old Town Bern Wallpaper">
-                    <div class="showcase-label">Idle State (Weather & Clock)</div>
-                </div>
-                <div class="showcase-item">
-                    <img src="assets/sakura_canopy.png" alt="Sakura Canopy Wallpaper">
-                    <div class="showcase-label">Idle State</div>
-                </div>
-            </div>
-        </section>
+        <!-- Desktop Corner Clock Widget -->
+        <div class="desktop-corner-clock">
+            <div class="desktop-corner-time" id="dtTime">13:57</div>
+            <div class="desktop-corner-date" id="dtDate">Wednesday · Nov 4</div>
+        </div>
 
-        <section class="section">
-            <h2>Why it's better</h2>
-            <div class="features-grid">
-                <div class="card">
-                    <h3>Native C++ Host</h3>
-                    <p>Reads your wallpaper directly from the OS registry (Windows) or dconf/gsettings (Linux) instantly. No heavy background polling, zero lag.</p>
+        <!-- ── REAL DESKTOP ICONS (NON-DUPLICATE OS ICONS) ── -->
+        <div class="desktop-icons" id="desktopIcons">
+            <!-- 1. This PC -->
+            <div class="desktop-shortcut" onclick="toggleWindow('thisPcWindow')" title="This PC">
+                <div class="shortcut-icon-wrap">
+                    <svg viewBox="0 0 48 48" fill="none">
+                        <rect x="6" y="8" width="36" height="26" rx="4" fill="#3b82f6" fill-opacity="0.2" stroke="#60a5fa" stroke-width="2.5"/>
+                        <path d="M18 34L14 42H34L30 34" stroke="#60a5fa" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                        <circle cx="24" cy="21" r="5" fill="#93c5fd"/>
+                    </svg>
                 </div>
-                <div class="card">
-                    <h3>Adaptive Glassmorphism</h3>
-                    <p>The entire UI reacts to your background. Moody dark wallpaper? Moody UI. Bright summer meadow? Frosted white glass. It adapts seamlessly.</p>
-                </div>
-                <div class="card">
-                    <h3>One-Click Install</h3>
-                    <p>A single PowerShell or Bash command handles everything. It downloads the extension, compiles the host, and registers the browser policies for you.</p>
-                </div>
-            </div>
-        </section>
-
-        <section class="section">
-            <h2>Get Started</h2>
-            
-            <div class="install-box">
-                <h3><img src="https://upload.wikimedia.org/wikipedia/commons/4/48/Windows_logo_-_2012_%28dark_blue%29.svg" height="24" alt="Windows"> Windows 10 & 11</h3>
-                <div class="warning">
-                    <strong>Note:</strong> Browsers on Windows aggressively flag unpacked extensions. Our script automatically adds a registry policy to whitelist it. You will be prompted for Administrator privileges at the end of the script to apply this protection.
-                </div>
-                <ol>
-                    <li>Open <strong>PowerShell</strong> and run the install command below.</li>
-                    <li>The script will download, extract, and open the extension folder for you.</li>
-                    <li>Go to <code>chrome://extensions</code> or <code>edge://extensions</code>, turn on <strong>Developer mode</strong>.</li>
-                    <li>Click <strong>Load unpacked</strong> and select the opened <code>extension</code> folder.</li>
-                </ol>
-                <div class="terminal" style="margin:0;">
-                    <code id="win-cmd"><span class="keyword">irm</span> <span class="string">https://raw.githubusercontent.com/SunTzv/Pratibimb/main/install/install.ps1</span> | iex</code>
-                    <button class="copy-btn" id="win-btn" onclick="copyInstall('win')">Copy</button>
-                </div>
+                <span class="shortcut-label">This PC</span>
             </div>
 
-            <div class="install-box">
-                <h3><img src="https://upload.wikimedia.org/wikipedia/commons/3/35/Tux.svg" height="24" alt="Linux"> Linux (Cinnamon / GNOME)</h3>
-                <ol>
-                    <li>Open your terminal and run the install command below.</li>
-                    <li>The script will compile the native host, extract the extension, and automatically register it.</li>
-                    <li>Go to your browser's extensions page, turn on <strong>Developer mode</strong>.</li>
-                    <li>Drag and drop the <code>extension</code> folder that opened for you into the browser.</li>
-                </ol>
-                <div class="terminal" style="margin:0;">
-                    <code id="lin-cmd"><span class="keyword">curl</span> -sL <span class="string">https://raw.githubusercontent.com/SunTzv/Pratibimb/main/install/install.sh</span> | bash</code>
-                    <button class="copy-btn" id="lin-btn" onclick="copyInstall('lin')">Copy</button>
+            <!-- 2. Recycle Bin -->
+            <div class="desktop-shortcut" onclick="toggleWindow('recycleBinWindow')" title="Recycle Bin">
+                <div class="shortcut-icon-wrap">
+                    <svg viewBox="0 0 48 48" fill="none">
+                        <path d="M12 14H36L33 40H15L12 14Z" fill="#94a3b8" fill-opacity="0.25" stroke="#cbd5e1" stroke-width="2.5" stroke-linejoin="round"/>
+                        <path d="M8 14H40" stroke="#cbd5e1" stroke-width="2.5" stroke-linecap="round"/>
+                        <path d="M18 14V10C18 8.89543 18.8954 8 20 8H28C29.1046 8 30 8.89543 30 10V14" stroke="#cbd5e1" stroke-width="2.5"/>
+                        <line x1="20" y1="20" x2="20" y2="34" stroke="#94a3b8" stroke-width="2" stroke-linecap="round"/>
+                        <line x1="28" y1="20" x2="28" y2="34" stroke="#94a3b8" stroke-width="2" stroke-linecap="round"/>
+                    </svg>
+                </div>
+                <span class="shortcut-label">Recycle Bin</span>
+            </div>
+
+            <!-- 3. notes.txt -->
+            <div class="desktop-shortcut" onclick="toggleWindow('devNotesWindow')" title="notes.txt">
+                <div class="shortcut-icon-wrap">
+                    <svg viewBox="0 0 48 48" fill="none">
+                        <path d="M10 8C10 6.89543 10.8954 6 12 6H28L38 16V40C38 41.1046 37.1046 42 36 42H12C10.8954 42 10 41.1046 10 40V8Z" fill="#f8fafc" fill-opacity="0.15" stroke="#f1f5f9" stroke-width="2.5"/>
+                        <path d="M28 6V16H38" stroke="#f1f5f9" stroke-width="2.5"/>
+                        <line x1="16" y1="22" x2="32" y2="22" stroke="#94a3b8" stroke-width="2" stroke-linecap="round"/>
+                        <line x1="16" y1="28" x2="32" y2="28" stroke="#94a3b8" stroke-width="2" stroke-linecap="round"/>
+                        <line x1="16" y1="34" x2="26" y2="34" stroke="#94a3b8" stroke-width="2" stroke-linecap="round"/>
+                    </svg>
+                </div>
+                <span class="shortcut-label">notes.txt</span>
+            </div>
+
+            <!-- 4. Music Player -->
+            <div class="desktop-shortcut" onclick="toggleWindow('musicPlayerWindow')" title="Music Player">
+                <div class="shortcut-icon-wrap" style="background: rgba(236, 72, 153, 0.12); border-color: rgba(236, 72, 153, 0.3);">
+                    <svg viewBox="0 0 48 48" fill="none">
+                        <rect x="6" y="6" width="36" height="36" rx="10" fill="#ec4899" fill-opacity="0.25" stroke="#f472b6" stroke-width="2.5"/>
+                        <path d="M18 32V18l14-4v14" stroke="#f472b6" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                        <circle cx="15" cy="32" r="3" fill="#f472b6"/>
+                        <circle cx="29" cy="28" r="3" fill="#f472b6"/>
+                    </svg>
+                </div>
+                <span class="shortcut-label">Music Player</span>
+            </div>
+        </div>
+
+        <!-- ═══════════════════════════════════════════════════════════
+             DRAGGABLE & RESIZABLE BROWSER WINDOW
+             ═══════════════════════════════════════════════════════════ -->
+        <div class="browser-window" id="browserWindow" onmousedown="bringToFront(this)">
+
+            <!-- Resize Handles -->
+            <div class="resize-handle rh-r" onmousedown="initResize(event, 'r')"></div>
+            <div class="resize-handle rh-b" onmousedown="initResize(event, 'b')"></div>
+            <div class="resize-handle rh-l" onmousedown="initResize(event, 'l')"></div>
+            <div class="resize-handle rh-t" onmousedown="initResize(event, 't')"></div>
+            <div class="resize-handle rh-br" onmousedown="initResize(event, 'br')"></div>
+            <div class="resize-handle rh-bl" onmousedown="initResize(event, 'bl')"></div>
+
+            <!-- Window Header / Drag Handle -->
+            <div class="window-header" id="windowHeader" onmousedown="initWindowDrag(event)" ondblclick="toggleWindowMaximize()">
+                <div class="tabstrip-left">
+                    <div class="window-dots" onmousedown="event.stopPropagation()">
+                        <div class="w-dot dot-close" title="Close" onclick="closeBrowserWindow()"></div>
+                        <div class="w-dot dot-min" title="Minimize" onclick="minimizeBrowserWindow()"></div>
+                        <div class="w-dot dot-max" title="Maximize" onclick="toggleWindowMaximize()"></div>
+                    </div>
+
+                    <!-- Tab 1: New Tab (Active) -->
+                    <div class="b-tab active" id="tab-newtab" onmousedown="event.stopPropagation()" onclick="switchBrowserTab('newtab')">
+                        <img src="extension/icons/favicon_48.png" alt="Favicon">
+                        <span>New Tab</span>
+                        <span class="b-tab-close" onclick="event.stopPropagation()">×</span>
+                    </div>
+
+                    <!-- Tab 2: Installation -->
+                    <div class="b-tab" id="tab-install" onmousedown="event.stopPropagation()" onclick="switchBrowserTab('install')">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"></polyline><line x1="12" y1="19" x2="20" y2="19"></line></svg>
+                        <span>Installation & Setup</span>
+                        <span class="b-tab-close" onclick="event.stopPropagation()">×</span>
+                    </div>
+
+                    <!-- Tab 3: GitHub -->
+                    <div class="b-tab" id="tab-github" onmousedown="event.stopPropagation()" onclick="switchBrowserTab('github')">
+                        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.008-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
+                        <span>GitHub · SunTzv/Pratibimb</span>
+                        <span class="b-tab-close" onclick="event.stopPropagation()">×</span>
+                    </div>
                 </div>
             </div>
-        </section>
 
-        <footer>
-            <p>Built with pain, suffering, and C++. <br><br>
-            Favicon by Dupe · Weather icons by Bas Milius · Fonts via TeaTimBuYT</p>
-        </footer>
+            <!-- Browser Navigation & URL Toolbar -->
+            <div class="browser-toolbar">
+                <div class="nav-buttons">
+                    <button class="nav-btn" title="Back" onclick="switchBrowserTab('newtab')">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                    </button>
+                    <button class="nav-btn" title="Forward">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                    </button>
+                    <button class="nav-btn" title="Reload" onclick="triggerTabRefresh()">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
+                    </button>
+                </div>
+
+                <div class="address-bar">
+                    <div class="address-left">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                        <span class="address-text" id="addressUrlText">chrome://newtab</span>
+                    </div>
+                    <span class="address-badge" id="addressBadge">Pratibimb Active</span>
+                </div>
+            </div>
+
+            <!-- Browser Viewport (Tab Content Area) -->
+            <div class="browser-viewport">
+
+                <!-- ═══════════════════════════════════════════════════════════
+                     TAB 1 VIEW: THE EXTENSION NEW TAB (PIXEL-PERFECT REPLICA)
+                     ═══════════════════════════════════════════════════════════ -->
+                <div class="tab-content-view active view-newtab" id="view-newtab" style="background-image: url('assets/wallpapers/hillock-waters.jpg');">
+                    <div class="nt-shell">
+
+                        <!-- Top Bar: Clock (Left) + Weather (Right) -->
+                        <div class="nt-top">
+                            <div>
+                                <div class="nt-time" id="nt-time" title="Click to toggle 12h / 24h">
+                                    <span id="nt-clock-digits">13<em>:</em>57</span>
+                                    <span class="nt-time-ampm" id="nt-clock-ampm">PM</span>
+                                </div>
+                                <div class="nt-date" id="nt-date">WEDNESDAY · NOV 4, 2026</div>
+                            </div>
+
+                            <div class="nt-weather" id="nt-weather">
+                                <div class="nt-wx-row">
+                                    <div class="nt-wx-icon" style="-webkit-mask-image: url('extension/icons/2.svg'); mask-image: url('extension/icons/2.svg');"></div>
+                                    <span class="nt-wx-temp">24°</span>
+                                </div>
+                                <div class="nt-wx-info-sub">Partly cloudy · Gurugram</div>
+                            </div>
+                        </div>
+
+                        <!-- Middle Search Bar -->
+                        <div class="nt-mid">
+                            <div class="nt-search-wrap" id="nt-swrap">
+                                <svg class="nt-search-icon" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                    <circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="22" y2="22"/>
+                                </svg>
+                                <input class="nt-search" id="nt-search" type="text" placeholder="Search with Google" autocomplete="on" spellcheck="true"/>
+                                <div class="nt-search-idle-clock" id="nt-idle-clock">13<em>:</em>57</div>
+                            </div>
+                        </div>
+
+                        <!-- Bottom Bar: Extension Dock & Greeting -->
+                        <div class="nt-bottom">
+                            <nav class="nt-links">
+                                <!-- Customize button -->
+                                <div class="nt-link" title="Customize Workspace" onclick="toggleCustomizeDrawer()">
+                                    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                                        <path d="M12 22C17.52 22 22 17.52 22 12C22 6.48 17.52 2 12 2C6.48 2 2 6.48 2 12C2 14.72 3.09 17.19 4.86 19C5.35 19.5 5.25 20.5 4.5 21"></path>
+                                        <circle cx="7.5" cy="10.5" r="1"></circle>
+                                        <circle cx="11.5" cy="7.5" r="1"></circle>
+                                        <circle cx="16.5" cy="9.5" r="1"></circle>
+                                    </svg>
+                                </div>
+                                <!-- Settings button -->
+                                <div class="nt-link" title="Settings" onclick="showToast('Settings are available in the extension. Download from Tab 2 to use.')">
+                                    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                        <circle cx="12" cy="12" r="3"></circle>
+                                        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                                    </svg>
+                                </div>
+                                <!-- Extensions button -->
+                                <div class="nt-link" title="Extensions" onclick="showToast('Load unpacked in chrome://extensions to use Pratibimb.')">
+                                    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                        <path d="M20.24 12.24a6 6 0 0 0-8.49-8.49L5 10.5V19h8.5z"/><line x1="16" y1="8" x2="2" y2="22"/><line x1="17.5" y1="15" x2="9" y2="15"/>
+                                    </svg>
+                                </div>
+                                <!-- History button -->
+                                <div class="nt-link" title="History" onclick="showToast('Pratibimb is 100% private and offline. No browsing history is tracked.')">
+                                    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                        <polyline points="12 8 12 12 14 14"/><path d="M3.05 11a9 9 0 1 1 .5 4M3 16V11H8"/>
+                                    </svg>
+                                </div>
+                                <!-- Downloads button -->
+                                <div class="nt-link" title="Downloads" onclick="showToast('Download Pratibimb from Tab 2 to sync your wallpaper.')">
+                                    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+                                    </svg>
+                                </div>
+                            </nav>
+                            <div class="nt-greeting" id="nt-greeting">your desktop, reflected.</div>
+                        </div>
+
+                    </div>
+
+                    <!-- In-Tab Customize Drawer -->
+                    <div class="customize-drawer" id="customizeDrawer">
+                        <div class="cust-header">
+                            <h3>Customize Workspace</h3>
+                            <button class="cust-close-btn" onclick="toggleCustomizeDrawer()">×</button>
+                        </div>
+
+                        <!-- Clock Format -->
+                        <div class="cust-item">
+                            <span class="cust-label">Clock Format</span>
+                            <div class="cust-pills">
+                                <button class="cust-pill-btn active" id="pill-12h" onclick="setClockFormat(false)">12-Hour</button>
+                                <button class="cust-pill-btn" id="pill-24h" onclick="setClockFormat(true)">24-Hour</button>
+                            </div>
+                        </div>
+
+                        <!-- Search Engine -->
+                        <div class="cust-item">
+                            <span class="cust-label">Default Search Engine</span>
+                            <div class="cust-pills">
+                                <button class="cust-pill-btn active" id="se-google" onclick="setSearchEngine('Google')">Google</button>
+                                <button class="cust-pill-btn" id="se-duck" onclick="setSearchEngine('DuckDuckGo')">DuckDuckGo</button>
+                                <button class="cust-pill-btn" id="se-bing" onclick="setSearchEngine('Bing')">Bing</button>
+                                <button class="cust-pill-btn" id="se-brave" onclick="setSearchEngine('Brave')">Brave</button>
+                            </div>
+                        </div>
+
+                        <!-- AI Passthrough -->
+                        <div class="cust-item">
+                            <span class="cust-label">AI Engine (Ctrl + Enter)</span>
+                            <div class="cust-pills">
+                                <button class="cust-pill-btn active" id="ai-gemini" onclick="setAiEngine('Gemini')">Gemini</button>
+                                <button class="cust-pill-btn" id="ai-chatgpt" onclick="setAiEngine('ChatGPT')">ChatGPT</button>
+                                <button class="cust-pill-btn" id="ai-claude" onclick="setAiEngine('Claude')">Claude</button>
+                            </div>
+                        </div>
+
+                        <!-- Wallpaper Library Link -->
+                        <div class="cust-item" style="margin-top: 8px;">
+                            <button class="cust-pill-btn" style="width:100%; padding:9px; text-align:center; background:rgba(255,255,255,0.1); color:#fff;" onclick="toggleWallpapersFolder(); toggleCustomizeDrawer();">
+                                Open Wallpapers Folder
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ═══════════════════════════════════════════════════════════
+                     TAB 2 VIEW: INSTALLATION
+                     ═══════════════════════════════════════════════════════════ -->
+                <div class="tab-content-view view-install" id="view-install">
+                    <div class="inner-content-wrap">
+                        <div class="tab-page-header">
+                            <div>
+                                <h1 class="tab-page-title">
+                                    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--search-accent-neon)"><polyline points="4 17 10 11 4 5"></polyline><line x1="12" y1="19" x2="20" y2="19"></line></svg>
+                                    <span>Installation & Setup</span>
+                                </h1>
+                            </div>
+
+                            <div class="install-os-nav">
+                                <button class="install-os-btn active" id="btn-inst-win" onclick="switchInstallOS('win')">
+                                    <span>Windows</span>
+                                </button>
+                                <button class="install-os-btn" id="btn-inst-lin" onclick="switchInstallOS('lin')">
+                                    <span>Linux</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Windows Install Section -->
+                        <div id="inst-section-win" class="install-box">
+                            <ul class="install-steps">
+                                <li class="install-step-item">
+                                    <span class="step-idx">1</span>
+                                    <div class="install-step-content">
+                                        <span>Open <strong>PowerShell</strong> and run:</span>
+                                        <div class="terminal-row">
+                                            <code><span style="color:#ff7b72;">irm</span> <span style="color:#79c0ff;">https://raw.githubusercontent.com/SunTzv/Pratibimb/main/install/install.ps1</span> | iex</code>
+                                            <button class="t-copy-btn" onclick="copyText('irm https://raw.githubusercontent.com/SunTzv/Pratibimb/main/install/install.ps1 | iex', this)">
+                                                <span>Copy</span>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </li>
+                                <li class="install-step-item">
+                                    <span class="step-idx">2</span>
+                                    <div class="install-step-content">The script extracts the native C++ host and opens the <code>extension</code> folder in File Explorer.</div>
+                                </li>
+                                <li class="install-step-item">
+                                    <span class="step-idx">3</span>
+                                    <div class="install-step-content">Go to <code>chrome://extensions</code> (or Edge/Brave), turn on <strong>Developer mode</strong>, click <strong>Load unpacked</strong>, and select the opened folder.</div>
+                                </li>
+                            </ul>
+
+                            <div class="callout-box">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+                                <div>
+                                    <strong>Automatic Whitelist:</strong> The installer briefly prompts for Administrator privileges to add Pratibimb to your browser's registry policy so Chrome never deletes it on restart.
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Linux Install Section -->
+                        <div id="inst-section-lin" class="install-box" style="display:none;">
+                            <ul class="install-steps">
+                                <li class="install-step-item">
+                                    <span class="step-idx">1</span>
+                                    <div class="install-step-content">
+                                        <span>Open your terminal and run:</span>
+                                        <div class="terminal-row">
+                                            <code><span style="color:#ff7b72;">curl</span> -sL <span style="color:#79c0ff;">https://raw.githubusercontent.com/SunTzv/Pratibimb/main/install/install.sh</span> | bash</code>
+                                            <button class="t-copy-btn" onclick="copyText('curl -sL https://raw.githubusercontent.com/SunTzv/Pratibimb/main/install/install.sh | bash', this)">
+                                                <span>Copy</span>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </li>
+                                <li class="install-step-item">
+                                    <span class="step-idx">2</span>
+                                    <div class="install-step-content">The script compiles the native host, links into dconf wallpaper notifications, and generates the host config.</div>
+                                </li>
+                                <li class="install-step-item">
+                                    <span class="step-idx">3</span>
+                                    <div class="install-step-content">Open <code>chrome://extensions</code>, enable <strong>Developer mode</strong>, and drag-and-drop the <code>extension</code> directory.</div>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ═══════════════════════════════════════════════════════════
+                     TAB 3 VIEW: GITHUB (CLEAN, NO EXTRA TEXT)
+                     ═══════════════════════════════════════════════════════════ -->
+                <div class="tab-content-view view-github" id="view-github">
+                    <div class="gh-clean-card">
+                        <svg class="gh-clean-logo" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.008-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/>
+                        </svg>
+                        <h2 class="gh-clean-title">SunTzv / Pratibimb</h2>
+                        <p class="gh-clean-tagline">Your browser finally has the same energy as your desktop.</p>
+                        
+                        <div class="gh-clean-badges">
+                            <span class="gh-mini-badge">v1.9.2</span>
+                            <span class="gh-mini-badge">ilovethis</span>
+                            <span class="gh-mini-badge">Open Source</span>
+                        </div>
+
+                        <a href="https://github.com/SunTzv/Pratibimb" target="_blank" rel="noopener" class="btn-launch-gh">
+                            <span>Star on GitHub ↗</span>
+                        </a>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- ═══════════════════════════════════════════════════════════
+             FLOATING DESKTOP WINDOW 1: WALLPAPERS FOLDER
+             ═══════════════════════════════════════════════════════════ -->
+        <div class="generic-os-window" id="folderWindow" onmousedown="bringToFront(this)">
+            <div class="os-window-header" onmousedown="initGenericDrag(event, 'folderWindow')">
+                <div class="os-window-title">
+                    <svg width="16" height="16" viewBox="0 0 48 48" fill="none">
+                        <path d="M6 10C6 8.89543 6.89543 8 8 8H18.5858C19.1163 8 19.6251 8.21071 20 8.58579L23.4142 12H40C41.1046 12 42 12.8954 42 14V38C42 39.1046 41.1046 40 40 40H8C6.89543 40 6 39.1046 6 38V10Z" fill="#ffca28"/>
+                        <path d="M6 16C6 14.8954 6.89543 14 8 14H40C41.1046 14 42 14.8954 42 16V38C42 39.1046 41.1046 40 40 40H8C6.89543 40 6 39.1046 6 38V16Z" fill="#ffd54f"/>
+                    </svg>
+                    <span>Wallpapers</span>
+                </div>
+                <div class="window-dots" onmousedown="event.stopPropagation()">
+                    <div class="w-dot dot-close" title="Close" onclick="toggleWindow('folderWindow')"></div>
+                </div>
+            </div>
+
+            <div class="os-window-body">
+                <div class="folder-grid">
+                    <!-- Hillock Waters (Primary 5K) -->
+                    <div class="wallpaper-card active" onclick="setWallpaper('assets/wallpapers/hillock-waters.jpg', this)">
+                        <img class="wp-thumb" src="assets/wallpapers/hillock-waters.jpg" alt="Hillock Waters">
+                        <span class="wp-title">Hillock Waters</span>
+                    </div>
+
+                    <!-- Pouring Glass -->
+                    <div class="wallpaper-card" onclick="setWallpaper('assets/wallpapers/pouring-glass.jpg', this)">
+                        <img class="wp-thumb" src="assets/wallpapers/pouring-glass.jpg" alt="Pouring Glass">
+                        <span class="wp-title">Pouring Glass</span>
+                    </div>
+
+                    <!-- Green Forest -->
+                    <div class="wallpaper-card" onclick="setWallpaper('assets/wallpapers/green-forest.jpg', this)">
+                        <img class="wp-thumb" src="assets/wallpapers/green-forest.jpg" alt="Green Forest">
+                        <span class="wp-title">Green Forest</span>
+                    </div>
+
+                    <!-- Blow Fish GIF -->
+                    <div class="wallpaper-card" onclick="setWallpaper('assets/wallpapers/blow-fish.gif', this)">
+                        <img class="wp-thumb" src="assets/wallpapers/blow-fish.gif" alt="Blow Fish GIF">
+                        <span class="wp-title">Blow Fish (GIF)</span>
+                    </div>
+
+                    <!-- Happy Kid GIF -->
+                    <div class="wallpaper-card" onclick="setWallpaper('assets/wallpapers/happy-kid.gif', this)">
+                        <img class="wp-thumb" src="assets/wallpapers/happy-kid.gif" alt="Happy Kid GIF">
+                        <span class="wp-title">Happy Kid (GIF)</span>
+                    </div>
+
+                    <!-- I Love Rain GIF -->
+                    <div class="wallpaper-card" onclick="setWallpaper('assets/wallpapers/i-love-rain.gif', this)">
+                        <img class="wp-thumb" src="assets/wallpapers/i-love-rain.gif" alt="I Love Rain GIF">
+                        <span class="wp-title">I Love Rain (GIF)</span>
+                    </div>
+
+                    <!-- Work From Home GIF -->
+                    <div class="wallpaper-card" onclick="setWallpaper('assets/wallpapers/work-from-home.gif', this)">
+                        <img class="wp-thumb" src="assets/wallpapers/work-from-home.gif" alt="Work From Home GIF">
+                        <span class="wp-title">Work From Home (GIF)</span>
+                    </div>
+
+                    <!-- Import Custom Card -->
+                    <div class="wp-upload-card" onclick="document.getElementById('imageInput').click()">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <line x1="12" y1="5" x2="12" y2="19"></line>
+                            <line x1="5" y1="12" x2="19" y2="12"></line>
+                        </svg>
+                        <span>Import Your Own</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ═══════════════════════════════════════════════════════════
+             FLOATING DESKTOP WINDOW 2: THIS PC
+             ═══════════════════════════════════════════════════════════ -->
+        <div class="generic-os-window" id="thisPcWindow" onmousedown="bringToFront(this)">
+            <div class="os-window-header" onmousedown="initGenericDrag(event, 'thisPcWindow')">
+                <div class="os-window-title">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+                    <span>This PC</span>
+                </div>
+                <div class="window-dots" onmousedown="event.stopPropagation()">
+                    <div class="w-dot dot-close" title="Close" onclick="toggleWindow('thisPcWindow')"></div>
+                </div>
+            </div>
+
+            <div class="os-window-body">
+                <div style="font-size:11px; font-weight:700; text-transform:uppercase; color:var(--text-muted); margin-bottom:8px;">Devices and Drives</div>
+                
+                <div class="drive-box">
+                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="color:#60a5fa;"><rect x="3" y="4" width="18" height="16" rx="3"/><line x1="16" y1="16" x2="16" y2="16.01"/><line x1="7" y1="8" x2="17" y2="8"/></svg>
+                    <div style="flex-grow:1;">
+                        <div style="font-size:12.5px; font-weight:600;">Local Disk (C:)</div>
+                        <div class="drive-progress-bar"><div class="drive-fill" style="width: 17.2%;"></div></div>
+                        <div style="font-size:11px; color:var(--text-muted); margin-top:4px;">424 GB free of 512 GB</div>
+                    </div>
+                </div>
+                <div class="drive-box">
+                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="color:#60a5fa;"><rect x="3" y="4" width="18" height="16" rx="3"/><line x1="16" y1="16" x2="16" y2="16.01"/><line x1="7" y1="8" x2="17" y2="8"/></svg>
+                    <div style="flex-grow:1;">
+                        <div style="font-size:12.5px; font-weight:600;">Local Disk (D:)</div>
+                        <div class="drive-progress-bar"><div class="drive-fill" style="width: 22.5%;"></div></div>
+                        <div style="font-size:11px; color:var(--text-muted); margin-top:4px;">397 GB free of 512 GB</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ═══════════════════════════════════════════════════════════
+             FLOATING DESKTOP WINDOW 3: RECYCLE BIN
+             ═══════════════════════════════════════════════════════════ -->
+        <div class="generic-os-window" id="recycleBinWindow" onmousedown="bringToFront(this)">
+            <div class="os-window-header" onmousedown="initGenericDrag(event, 'recycleBinWindow')">
+                <div class="os-window-title">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#cbd5e1" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                    <span>Recycle Bin</span>
+                </div>
+                <div class="window-dots" onmousedown="event.stopPropagation()">
+                    <div class="w-dot dot-close" title="Close" onclick="toggleWindow('recycleBinWindow')"></div>
+                </div>
+            </div>
+
+            <div class="os-window-body">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                    <span style="font-size:11px; font-weight:700; text-transform:uppercase; color:var(--text-muted);" id="trashCountLabel">5 Items Discarded</span>
+                    <button class="t-copy-btn" style="padding:4px 10px; font-size:11px;" onclick="emptyTrash()">Empty Bin</button>
+                </div>
+
+                <div id="trashItemsContainer">
+                    <div class="trash-item-row">
+                        <span>newtab.html</span>
+                        <span style="color:var(--text-muted);">replaced by pratibimb</span>
+                    </div>
+                    <div class="trash-item-row">
+                        <span>ncrypt2k26 #jeneral</span>
+                        <span style="color:var(--text-muted);">hidden</span>
+                    </div>
+                    <div class="trash-item-row">
+                        <span>ms_edge_ugly_ad_feed.json</span>
+                        <span style="color:var(--text-muted);">haha gone for life</span>
+                    </div>
+                    <div class="trash-item-row">
+                        <span>life.txt</span>
+                        <span style="color:var(--text-muted);">error dne</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ═══════════════════════════════════════════════════════════
+             FLOATING DESKTOP WINDOW 4: notes.TXT
+             ═══════════════════════════════════════════════════════════ -->
+        <div class="generic-os-window" id="devNotesWindow" onmousedown="bringToFront(this)">
+            <div class="os-window-header" onmousedown="initGenericDrag(event, 'devNotesWindow')">
+                <div class="os-window-title">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#f1f5f9" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                    <span>notes.txt — Notepad</span>
+                </div>
+                <div class="window-dots" onmousedown="event.stopPropagation()">
+                    <div class="w-dot dot-close" title="Close" onclick="toggleWindow('devNotesWindow')"></div>
+                </div>
+            </div>
+
+            <div class="os-window-body">
+                <pre class="notes-content">
+Status: Works like magic.
+Author: Rishabh Pandey (SunTzv)
+
+What started as "lemme sync my wallpaper to the browser new tab"
+accidentally became a side quest giving some emotional damage.
+
+[X] New Tab better than Microsoft Edge
+[ ] Touch grass
+[ ] Sleep before 4 AM</pre>
+            </div>
+        </div>
+
+        <!-- ═══════════════════════════════════════════════════════════
+             FLOATING DESKTOP WINDOW 5: MUSIC PLAYER
+             ═══════════════════════════════════════════════════════════ -->
+        <div class="generic-os-window" id="musicPlayerWindow" onmousedown="bringToFront(this)">
+            <div class="os-window-header" onmousedown="initGenericDrag(event, 'musicPlayerWindow')">
+                <div class="os-window-title">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#f472b6" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M9 18V5l12-2v13"></path>
+                        <circle cx="6" cy="18" r="3"></circle>
+                        <circle cx="18" cy="16" r="3"></circle>
+                    </svg>
+                    <span>Music Player</span>
+                </div>
+                <div class="window-dots" onmousedown="event.stopPropagation()">
+                    <div class="w-dot dot-close" title="Close" onclick="toggleWindow('musicPlayerWindow')"></div>
+                </div>
+            </div>
+
+            <div class="os-window-body" style="padding: 16px;">
+                <!-- Now Playing Card -->
+                <div class="mp-now-playing">
+                    <div class="mp-vinyl-wrap" id="mpVinyl">
+                        <div class="mp-vinyl-grooves"></div>
+                        <div class="mp-vinyl-center">
+                            <div class="mp-vinyl-hole"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="mp-track-meta">
+                        <div class="mp-track-title" id="mpTrackTitle">Chaleya (Mixed)</div>
+                        <div class="mp-track-artist" id="mpTrackArtist">Jawan • Mixed Edit</div>
+                        <div class="mp-viz-bars" id="mpVizBars">
+                            <span class="mp-viz-bar"></span>
+                            <span class="mp-viz-bar"></span>
+                            <span class="mp-viz-bar"></span>
+                            <span class="mp-viz-bar"></span>
+                            <span class="mp-viz-bar"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Progress Bar -->
+                <div class="mp-progress-container">
+                    <div class="mp-time-row">
+                        <span id="mpCurrentTime">0:00</span>
+                        <span id="mpDuration">0:00</span>
+                    </div>
+                    <div class="mp-progress-bar" id="mpProgressBar" onclick="seekMusic(event)">
+                        <div class="mp-progress-fill" id="mpProgressFill"></div>
+                    </div>
+                </div>
+
+                <!-- Playback Controls -->
+                <div class="mp-controls-row">
+                    <button class="mp-btn" id="mpShuffleBtn" onclick="toggleShuffle()" title="Shuffle">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 3 21 3 21 8"></polyline><line x1="4" y1="20" x2="21" y2="3"></line><polyline points="21 16 21 21 16 21"></polyline><line x1="15" y1="15" x2="21" y2="21"></line><line x1="4" y1="4" x2="9" y2="9"></line></svg>
+                    </button>
+                    <button class="mp-btn" onclick="prevTrack()" title="Previous Track">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+                    </button>
+                    <button class="mp-btn-main" id="mpPlayBtn" onclick="togglePlayPause()" title="Play / Pause">
+                        <svg id="mpPlayIcon" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                        <svg id="mpPauseIcon" width="22" height="22" viewBox="0 0 24 24" fill="currentColor" style="display:none;"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+                    </button>
+                    <button class="mp-btn" onclick="nextTrack()" title="Next Track">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+                    </button>
+                    <button class="mp-btn" id="mpLoopBtn" onclick="toggleLoop()" title="Repeat Track">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="17 1 21 5 17 9"></polyline><path d="M3 11V9a4 4 0 0 1 4-4h14"></path><polyline points="7 23 3 19 7 15"></polyline><path d="M21 13v2a4 4 0 0 1-4 4H3"></path></svg>
+                    </button>
+                </div>
+
+                <!-- Volume Row -->
+                <div class="mp-volume-row">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>
+                    <input type="range" class="mp-vol-slider" min="0" max="1" step="0.01" value="0.8" oninput="setVolume(this.value)">
+                    <span id="mpVolLabel" style="font-size:10.5px; font-family:'JetBrains Mono',monospace; color:var(--text-muted); width:32px; text-align:right;">80%</span>
+                </div>
+
+                <!-- Playlist -->
+                <div class="mp-playlist-title">
+                    <span>Playlist</span>
+                    <span>5 Tracks</span>
+                </div>
+                <div class="mp-playlist-list" id="mpPlaylistContainer">
+                    <!-- Populated dynamically via JS -->
+                </div>
+            </div>
+        </div>
+
     </div>
 
+    <!-- ═══════════════════════════════════════════════════════════
+         REAL CLEAN DOCK AT BOTTOM CENTER
+         ═══════════════════════════════════════════════════════════ -->
+    <nav class="desktop-dock" id="desktopDock">
+        <!-- Dock Item: New Tab Browser -->
+        <div class="dock-item running" id="dockBrowser" onclick="toggleBrowserMinimize()">
+            <img src="extension/icons/favicon_48.png" alt="Browser Icon">
+            <span class="dock-dot"></span>
+            <span class="dock-tooltip">New Tab</span>
+        </div>
+
+        <!-- Dock Item: Wallpapers Folder -->
+        <div class="dock-item" id="dockFolder" onclick="toggleWindow('folderWindow')">
+            <svg viewBox="0 0 48 48" fill="none">
+                <path d="M6 10C6 8.89543 6.89543 8 8 8H18.5858C19.1163 8 19.6251 8.21071 20 8.58579L23.4142 12H40C41.1046 12 42 12.8954 42 14V38C42 39.1046 41.1046 40 40 40H8C6.89543 40 6 39.1046 6 38V10Z" fill="#ffca28"/>
+                <path d="M6 16C6 14.8954 6.89543 14 8 14H40C41.1046 14 42 14.8954 42 16V38C42 39.1046 41.1046 40 40 40H8C6.89543 40 6 39.1046 6 38V16Z" fill="#ffd54f"/>
+            </svg>
+            <span class="dock-tooltip">Wallpapers</span>
+        </div>
+
+        <!-- Dock Item: Import Wallpaper -->
+        <div class="dock-item" onclick="document.getElementById('imageInput').click()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="3" width="18" height="18" rx="4"/>
+                <circle cx="8.5" cy="8.5" r="1.5"/>
+                <polyline points="21 15 16 10 5 21"/>
+            </svg>
+            <span class="dock-tooltip">Import Wallpaper</span>
+        </div>
+
+        <div class="dock-separator"></div>
+
+        <!-- Dock Item: Installation -->
+        <div class="dock-item" onclick="switchBrowserTab('install'); restoreBrowserWindow();">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="4 17 10 11 4 5"></polyline>
+                <line x1="12" y1="19" x2="20" y2="19"></line>
+            </svg>
+            <span class="dock-tooltip">Install Script</span>
+        </div>
+
+        <!-- Dock Item: GitHub -->
+        <div class="dock-item" onclick="switchBrowserTab('github'); restoreBrowserWindow();">
+            <svg viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.008-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/>
+            </svg>
+            <span class="dock-tooltip">GitHub</span>
+        </div>
+    </nav>
+
+    <div class="toast-notify" id="toastNotify">
+        <span id="toastMsg">Wallpaper updated</span>
+    </div>
+
+    <!-- Custom OS Context Menu -->
+    <div class="os-context-menu" id="osContextMenu"></div>
+
+    <!-- ═══════════════════════════════════════════════════════════
+         SCRIPTS: DRAG, RESIZE, TABS, CLEAN TOASTS, SHORTCUTS
+         ═══════════════════════════════════════════════════════════ -->
     <script>
-        function copyInstall(os) {
-            let text = "";
-            let btns = [];
-            
-            if (os === 'win') {
-                text = "irm https://raw.githubusercontent.com/SunTzv/Pratibimb/main/install/install.ps1 | iex";
-                // Select both hero and install section buttons for windows
-                btns = document.querySelectorAll('button[onclick="copyInstall(\'win\')"]');
-            } else {
-                text = "curl -sL https://raw.githubusercontent.com/SunTzv/Pratibimb/main/install/install.sh | bash";
-                btns = document.querySelectorAll('button[onclick="copyInstall(\'lin\')"]');
+        let currentInstallOs = 'win';
+        let use24Hour = false;
+        let isBrowserMinimized = false;
+        let currentEngine = 'Google';
+        let currentAi = 'Gemini';
+
+        const DAYS   = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+        const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+        // ── 1. DRAGGABLE WINDOWS (BROWSER & OS WINDOWS) ──
+        let topZIndex = 80;
+        function bringToFront(el) {
+            if (!el) return;
+            topZIndex++;
+            el.style.zIndex = topZIndex;
+        }
+
+        let isDraggingWin = false;
+        let winDragOffsetX = 0;
+        let winDragOffsetY = 0;
+
+        function initWindowDrag(e) {
+            const win = document.getElementById('browserWindow');
+            if (win.classList.contains('is-maximized')) return;
+            bringToFront(win);
+            isDraggingWin = true;
+            winDragOffsetX = e.clientX - win.offsetLeft;
+            winDragOffsetY = e.clientY - win.offsetTop;
+            win.style.transition = 'none';
+        }
+
+        let activeDragTarget = null;
+        let genDragOffsetX = 0;
+        let genDragOffsetY = 0;
+
+        function initGenericDrag(e, windowId) {
+            const target = document.getElementById(windowId);
+            bringToFront(target);
+            activeDragTarget = target;
+            genDragOffsetX = e.clientX - target.offsetLeft;
+            genDragOffsetY = e.clientY - target.offsetTop;
+            target.style.transition = 'none';
+        }
+
+        // ── 2. RESIZABLE BROWSER WINDOW ──
+        let isResizing = false;
+        let resizeDirection = '';
+        let resizeStartX = 0, resizeStartY = 0;
+        let resizeStartWidth = 0, resizeStartHeight = 0;
+        let resizeStartLeft = 0, resizeStartTop = 0;
+
+        function initResize(e, direction) {
+            const win = document.getElementById('browserWindow');
+            if (win.classList.contains('is-maximized')) return;
+            isResizing = true;
+            resizeDirection = direction;
+            resizeStartX = e.clientX;
+            resizeStartY = e.clientY;
+            resizeStartWidth = win.offsetWidth;
+            resizeStartHeight = win.offsetHeight;
+            resizeStartLeft = win.offsetLeft;
+            resizeStartTop = win.offsetTop;
+            win.style.transition = 'none';
+            e.stopPropagation();
+            e.preventDefault();
+        }
+
+        // Global Mouse Move & Up Handler
+        window.addEventListener('mousemove', (e) => {
+            if (isDraggingWin) {
+                const win = document.getElementById('browserWindow');
+                let newLeft = e.clientX - winDragOffsetX;
+                let newTop = e.clientY - winDragOffsetY;
+                newTop = Math.max(0, Math.min(newTop, window.innerHeight - 80));
+                win.style.left = `${newLeft}px`;
+                win.style.top = `${newTop}px`;
             }
 
-            navigator.clipboard.writeText(text).then(() => {
-                btns.forEach(btn => {
-                    const originalHTML = btn.innerHTML;
-                    btn.classList.add('copied');
-                    btn.innerHTML = 'Copied!';
-                    setTimeout(() => {
-                        btn.classList.remove('copied');
-                        btn.innerHTML = originalHTML;
-                    }, 2000);
-                });
+            if (activeDragTarget) {
+                let newLeft = e.clientX - genDragOffsetX;
+                let newTop = e.clientY - genDragOffsetY;
+                newTop = Math.max(0, Math.min(newTop, window.innerHeight - 80));
+                activeDragTarget.style.left = `${newLeft}px`;
+                activeDragTarget.style.top = `${newTop}px`;
+            }
+
+            if (isResizing) {
+                const win = document.getElementById('browserWindow');
+                const dx = e.clientX - resizeStartX;
+                const dy = e.clientY - resizeStartY;
+
+                if (resizeDirection.includes('r')) {
+                    win.style.width = `${Math.max(500, resizeStartWidth + dx)}px`;
+                }
+                if (resizeDirection.includes('b')) {
+                    win.style.height = `${Math.max(400, resizeStartHeight + dy)}px`;
+                }
+                if (resizeDirection.includes('l')) {
+                    const newW = resizeStartWidth - dx;
+                    if (newW >= 500) {
+                        win.style.width = `${newW}px`;
+                        win.style.left = `${resizeStartLeft + dx}px`;
+                    }
+                }
+                if (resizeDirection.includes('t')) {
+                    const newH = resizeStartHeight - dy;
+                    if (newH >= 400) {
+                        win.style.height = `${newH}px`;
+                        win.style.top = `${resizeStartTop + dy}px`;
+                    }
+                }
+            }
+        });
+
+        window.addEventListener('mouseup', () => {
+            isDraggingWin = false;
+            activeDragTarget = null;
+            isResizing = false;
+            const win = document.getElementById('browserWindow');
+            if (win) win.style.transition = '';
+        });
+
+        // ── 3. WINDOW CONTROLS ──
+        function toggleWindow(winId) {
+            const w = document.getElementById(winId);
+            if (w) {
+                w.classList.toggle('open');
+                if (w.classList.contains('open')) {
+                    bringToFront(w);
+                }
+            }
+        }
+
+        function toggleWindowMaximize() {
+            const win = document.getElementById('browserWindow');
+            win.classList.toggle('is-maximized');
+        }
+
+        function minimizeBrowserWindow() {
+            const win = document.getElementById('browserWindow');
+            win.classList.add('is-minimized');
+            isBrowserMinimized = true;
+            document.getElementById('dockBrowser').classList.remove('running');
+        }
+
+        function restoreBrowserWindow() {
+            const win = document.getElementById('browserWindow');
+            win.classList.remove('is-minimized');
+            isBrowserMinimized = false;
+            document.getElementById('dockBrowser').classList.add('running');
+        }
+
+        function toggleBrowserMinimize() {
+            if (isBrowserMinimized) {
+                restoreBrowserWindow();
+            } else {
+                minimizeBrowserWindow();
+            }
+        }
+
+        function closeBrowserWindow() {
+            minimizeBrowserWindow();
+            showToast('Browser window closed. Click the dock to reopen.');
+        }
+
+        function toggleWallpapersFolder() {
+            toggleWindow('folderWindow');
+        }
+
+        function emptyTrash() {
+            const c = document.getElementById('trashItemsContainer');
+            const l = document.getElementById('trashCountLabel');
+            if (c) c.innerHTML = '<div style="padding:20px 0; text-align:center; color:var(--text-muted); font-size:12px;">Recycle Bin is empty</div>';
+            if (l) l.innerText = '0 Items';
+            showToast('Recycle Bin emptied');
+        }
+
+        // ── 4. MUSIC PLAYER ENGINE ──
+        const musicTracks = [
+            {
+                title: "Chaleya (Mixed)",
+                artist: "Jawan • Mixed Edit",
+                file: "assets/music/Chaleya Mixed.mp3"
+            },
+            {
+                title: "Dil Se Dil x Jane Kis Mod Pe",
+                artist: "Reverb & Slowed",
+                file: "assets/music/Dil Se Dil x Jane Kis Mod Pe (Reverb).mp3"
+            },
+            {
+                title: "Falak Tak",
+                artist: "Tashan • Udit Narayan, Mahalakshmi",
+                file: "assets/music/Falak Tak.mp3"
+            },
+            {
+                title: "Jab Tak (REDUX)",
+                artist: "Layered Mix • M.S. Dhoni",
+                file: "assets/music/Jab Tak (REDUX) (Layered).mp3"
+            },
+            {
+                title: "Sar Aankhon Pe Mere",
+                artist: "Layered Edit",
+                file: "assets/music/Sar Aankhon Pe Mere (Layered).mp3"
+            }
+        ];
+
+        let currentTrackIdx = 0;
+        let isMusicPlaying = false;
+        let isShuffle = false;
+        let isLoop = false;
+        const bgAudio = new Audio();
+        bgAudio.volume = 0.8;
+
+        function initMusicPlayer() {
+            renderPlaylist();
+            loadTrack(0, false);
+
+            bgAudio.addEventListener('timeupdate', () => {
+                if (bgAudio.duration) {
+                    const pct = (bgAudio.currentTime / bgAudio.duration) * 100;
+                    const fill = document.getElementById('mpProgressFill');
+                    if (fill) fill.style.width = pct + '%';
+                    const curTime = document.getElementById('mpCurrentTime');
+                    if (curTime) curTime.innerText = formatTime(bgAudio.currentTime);
+                }
+            });
+
+            bgAudio.addEventListener('loadedmetadata', () => {
+                const durTime = document.getElementById('mpDuration');
+                if (durTime && bgAudio.duration) {
+                    durTime.innerText = formatTime(bgAudio.duration);
+                }
+            });
+
+            bgAudio.addEventListener('ended', () => {
+                if (isLoop) {
+                    bgAudio.currentTime = 0;
+                    bgAudio.play();
+                } else {
+                    nextTrack();
+                }
+            });
+
+            bgAudio.addEventListener('play', () => {
+                isMusicPlaying = true;
+                updatePlayStateUI();
+            });
+
+            bgAudio.addEventListener('pause', () => {
+                isMusicPlaying = false;
+                updatePlayStateUI();
             });
         }
+
+        function renderPlaylist() {
+            const container = document.getElementById('mpPlaylistContainer');
+            if (!container) return;
+            container.innerHTML = musicTracks.map((t, idx) => `
+                <div class="mp-track-item ${idx === currentTrackIdx ? 'active' : ''}" onclick="selectTrack(${idx})">
+                    <span class="mp-track-num">${idx + 1}</span>
+                    <span class="mp-track-name">${t.title}</span>
+                    <span style="font-size:10px; color:var(--text-muted); font-family:'JetBrains Mono',monospace;">${t.artist.split('•')[0].trim()}</span>
+                </div>
+            `).join('');
+        }
+
+        function formatTime(sec) {
+            if (isNaN(sec)) return "0:00";
+            const m = Math.floor(sec / 60);
+            const s = Math.floor(sec % 60);
+            return `${m}:${s < 10 ? '0' : ''}${s}`;
+        }
+
+        function loadTrack(idx, autoPlay = true) {
+            currentTrackIdx = (idx + musicTracks.length) % musicTracks.length;
+            const track = musicTracks[currentTrackIdx];
+            bgAudio.src = encodeURI(track.file);
+            bgAudio.load();
+
+            const titleEl = document.getElementById('mpTrackTitle');
+            const artistEl = document.getElementById('mpTrackArtist');
+            if (titleEl) titleEl.innerText = track.title;
+            if (artistEl) artistEl.innerText = track.artist;
+
+            document.querySelectorAll('.mp-track-item').forEach((item, i) => {
+                item.classList.toggle('active', i === currentTrackIdx);
+            });
+
+            if (autoPlay) {
+                bgAudio.play().then(() => {
+                    showToast('Now Playing: ' + track.title);
+                }).catch(() => {
+                    showToast('Click Play to start music');
+                });
+            }
+        }
+
+        function selectTrack(idx) {
+            loadTrack(idx, true);
+        }
+
+        function togglePlayPause() {
+            if (bgAudio.paused) {
+                bgAudio.play().then(() => {
+                    showToast('Now Playing: ' + musicTracks[currentTrackIdx].title);
+                }).catch(() => {
+                    showToast('Playback permission needed');
+                });
+            } else {
+                bgAudio.pause();
+                showToast('Music paused');
+            }
+        }
+
+        function nextTrack() {
+            if (isShuffle) {
+                let nextIdx = Math.floor(Math.random() * musicTracks.length);
+                if (nextIdx === currentTrackIdx) nextIdx = (nextIdx + 1) % musicTracks.length;
+                loadTrack(nextIdx, true);
+            } else {
+                loadTrack(currentTrackIdx + 1, true);
+            }
+        }
+
+        function prevTrack() {
+            if (bgAudio.currentTime > 3) {
+                bgAudio.currentTime = 0;
+            } else {
+                loadTrack(currentTrackIdx - 1, true);
+            }
+        }
+
+        function toggleShuffle() {
+            isShuffle = !isShuffle;
+            const btn = document.getElementById('mpShuffleBtn');
+            if (btn) btn.classList.toggle('active', isShuffle);
+            showToast(isShuffle ? 'Shuffle turned on' : 'Shuffle turned off');
+        }
+
+        function toggleLoop() {
+            isLoop = !isLoop;
+            const btn = document.getElementById('mpLoopBtn');
+            if (btn) btn.classList.toggle('active', isLoop);
+            showToast(isLoop ? 'Repeat track turned on' : 'Repeat track turned off');
+        }
+
+        function seekMusic(e) {
+            const bar = document.getElementById('mpProgressBar');
+            if (!bar || !bgAudio.duration) return;
+            const rect = bar.getBoundingClientRect();
+            const clickPos = Math.max(0, Math.min(e.clientX - rect.left, rect.width));
+            const pct = clickPos / rect.width;
+            bgAudio.currentTime = pct * bgAudio.duration;
+        }
+
+        function setVolume(val) {
+            bgAudio.volume = parseFloat(val);
+            const lbl = document.getElementById('mpVolLabel');
+            if (lbl) lbl.innerText = Math.round(val * 100) + '%';
+        }
+
+        function updatePlayStateUI() {
+            const playIcon = document.getElementById('mpPlayIcon');
+            const pauseIcon = document.getElementById('mpPauseIcon');
+            const vinyl = document.getElementById('mpVinyl');
+            const viz = document.getElementById('mpVizBars');
+
+            if (isMusicPlaying) {
+                if (playIcon) playIcon.style.display = 'none';
+                if (pauseIcon) pauseIcon.style.display = 'block';
+                if (vinyl) vinyl.classList.add('playing');
+                if (viz) viz.classList.add('playing');
+            } else {
+                if (playIcon) playIcon.style.display = 'block';
+                if (pauseIcon) pauseIcon.style.display = 'none';
+                if (vinyl) vinyl.classList.remove('playing');
+                if (viz) viz.classList.remove('playing');
+            }
+        }
+
+        // ── 4. REAL HSL PALETTE EXTRACTION ──
+        function rgbToHsl(r, g, b) {
+            r /= 255; g /= 255; b /= 255;
+            const max = Math.max(r, g, b), min = Math.min(r, g, b);
+            let h = 0, s = 0, l = (max + min) / 2;
+
+            if (max !== min) {
+                const d = max - min;
+                s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+                switch (max) {
+                    case r: h = (g - b) / d + (g < b ? 6 : 0); break;
+                    case g: h = (b - r) / d + 2; break;
+                    case b: h = (r - g) / d + 4; break;
+                }
+                h /= 6;
+            }
+            return [Math.round(h * 360), Math.round(s * 100), Math.round(l * 100)];
+        }
+
+        function extractRegionHsl(data, startX, endX, startY, endY) {
+            let uiR = 0, uiG = 0, uiB = 0, uiCount = 0;
+            let warmR = 0, warmG = 0, warmB = 0, warmCount = 0;
+            let coolR = 0, coolG = 0, coolB = 0, coolCount = 0;
+
+            const step = 2;
+            for (let y = startY; y < endY; y += step) {
+                for (let x = startX; x < endX; x += step) {
+                    let i = (y * 100 + x) * 4;
+                    if (i >= data.length) continue;
+                    let r = data[i], g = data[i+1], b = data[i+2];
+                    uiR += r; uiG += g; uiB += b;
+                    uiCount++;
+
+                    const r_n = r / 255, g_n = g / 255, b_n = b / 255;
+                    const cmin = Math.min(r_n, g_n, b_n), cmax = Math.max(r_n, g_n, b_n), delta = cmax - cmin;
+                    const l = (cmax + cmin) / 2;
+                    const s = delta === 0 ? 0 : Math.round(delta / (1 - Math.abs(2 * l - 1)) * 100);
+                    const h_val = delta === 0 ? 0 : Math.round((cmax === r_n ? (g_n - b_n) / delta % 6 : cmax === g_n ? (b_n - r_n) / delta + 2 : (r_n - g_n) / delta + 4) * 60);
+                    const h = h_val < 0 ? h_val + 360 : h_val;
+
+                    if (s > 10) {
+                        if (h < 75 || h > 280) {
+                            warmR += r; warmG += g; warmB += b; warmCount++;
+                        } else {
+                            coolR += r; coolG += g; coolB += b; coolCount++;
+                        }
+                    }
+                }
+            }
+
+            if (uiCount === 0) return [0, 0, 50, 0, 0];
+
+            const avgR = Math.round(uiR / uiCount), avgG = Math.round(uiG / uiCount), avgB = Math.round(uiB / uiCount);
+            const [avgH, avgS, avgL] = rgbToHsl(avgR, avgG, avgB);
+
+            let domH, domS;
+            if (coolCount > warmCount && coolCount > 0) {
+                const [cH, cS] = rgbToHsl(Math.round(coolR / coolCount), Math.round(coolG / coolCount), Math.round(coolB / coolCount));
+                domH = cH; domS = cS;
+            } else if (warmCount > 0) {
+                const [wH, wS] = rgbToHsl(Math.round(warmR / warmCount), Math.round(warmG / warmCount), Math.round(warmB / warmCount));
+                domH = wH; domS = wS;
+            } else {
+                domH = avgH; domS = avgS;
+            }
+
+            return [avgH, avgS, avgL, domH, domS];
+        }
+
+        function applyPaletteFromImage(imageUrl) {
+            const img = new Image();
+            img.crossOrigin = 'Anonymous';
+            img.onload = function() {
+                const canvas = document.createElement('canvas');
+                canvas.width = 100;
+                canvas.height = 100;
+                const ctx = canvas.getContext('2d', { willReadFrequently: true });
+                ctx.drawImage(img, 0, 0, 100, 100);
+                const data = ctx.getImageData(0, 0, 100, 100).data;
+
+                const [overallH, overallS, overallL, domH, domS] = extractRegionHsl(data, 0, 100, 0, 100);
+                const finalH = domS < 15 ? overallH : domH;
+                const finalS = Math.max(domS, 85);
+
+                const root = document.documentElement;
+                root.style.setProperty('--accent', `hsl(${finalH}, ${finalS}%, 72%)`);
+                root.style.setProperty('--accent-glow', `hsla(${finalH}, ${finalS}%, 72%, 0.40)`);
+                root.style.setProperty('--accent-neon', `hsl(${finalH}, ${finalS}%, 72%)`);
+                root.style.setProperty('--border-focus', `hsla(${finalH}, ${finalS}%, 72%, 0.75)`);
+                root.style.setProperty('--clock-accent', `hsl(${finalH}, ${finalS}%, 72%)`);
+                root.style.setProperty('--clock-accent-glow', `hsla(${finalH}, ${finalS}%, 72%, 0.45)`);
+                root.style.setProperty('--search-accent-neon', `hsl(${finalH}, ${finalS}%, 72%)`);
+                root.style.setProperty('--search-accent-glow', `hsla(${finalH}, ${finalS}%, 72%, 0.40)`);
+                root.style.setProperty('--links-hover-highlight', `hsl(${finalH}, ${finalS}%, 72%)`);
+                root.style.setProperty('--links-hover-highlight-glow', `hsla(${finalH}, ${finalS}%, 72%, 0.45)`);
+            };
+            img.src = imageUrl;
+        }
+
+        function setWallpaper(imageUrl, cardElement = null) {
+            document.body.style.backgroundImage = `url('${imageUrl}')`;
+            const tab1 = document.getElementById('view-newtab');
+            if (tab1) tab1.style.backgroundImage = `url('${imageUrl}')`;
+            applyPaletteFromImage(imageUrl);
+
+            if (cardElement) {
+                document.querySelectorAll('.wallpaper-card').forEach(c => c.classList.remove('active'));
+                cardElement.classList.add('active');
+            }
+            showToast('Wallpaper updated');
+        }
+
+        function handleImageFile(files) {
+            if (!files || !files[0]) return;
+            const file = files[0];
+            if (!file.type.startsWith('image/')) {
+                showToast('Please pick a valid image file');
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                setWallpaper(e.target.result);
+                document.querySelectorAll('.wallpaper-card').forEach(c => c.classList.remove('active'));
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // ── 5. STRICT BROWSER TAB SWITCHER ──
+        function switchBrowserTab(tabName) {
+            document.querySelectorAll('.b-tab').forEach(t => t.classList.remove('active'));
+            const tabEl = document.getElementById(`tab-${tabName}`);
+            if (tabEl) tabEl.classList.add('active');
+
+            // Hide all tab views completely
+            document.querySelectorAll('.tab-content-view').forEach(v => {
+                v.classList.remove('active');
+            });
+
+            // Show only the targeted tab view
+            const viewEl = document.getElementById(`view-${tabName}`);
+            if (viewEl) {
+                viewEl.classList.add('active');
+            }
+
+            const addr = document.getElementById('addressUrlText');
+            const badge = document.getElementById('addressBadge');
+            if (tabName === 'newtab') {
+                addr.innerText = 'chrome://newtab';
+                badge.innerText = 'Pratibimb Active';
+            } else if (tabName === 'install') {
+                addr.innerText = 'chrome://install';
+                badge.innerText = 'Setup Guide';
+            } else if (tabName === 'github') {
+                addr.innerText = 'https://github.com/SunTzv/Pratibimb';
+                badge.innerText = 'GitHub Repository';
+            }
+        }
+
+        // ── 6. IDLE MODE (CTRL + I) ──
+        function toggleIdleMode() {
+            const newtab = document.getElementById('view-newtab');
+            if (!newtab) return;
+            newtab.classList.toggle('is-idle');
+            const isIdle = newtab.classList.contains('is-idle');
+            showToast(isIdle ? 'Idle mode enabled' : 'Idle mode disabled');
+        }
+
+        window.addEventListener('keydown', (e) => {
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'i') {
+                e.preventDefault();
+                toggleIdleMode();
+            }
+        });
+
+        // ── 7. CUSTOMIZE DRAWER ──
+        function toggleCustomizeDrawer() {
+            const drawer = document.getElementById('customizeDrawer');
+            if (drawer) drawer.classList.toggle('open');
+        }
+
+        function setClockFormat(is24) {
+            use24Hour = is24;
+            document.getElementById('pill-12h').classList.toggle('active', !is24);
+            document.getElementById('pill-24h').classList.toggle('active', is24);
+            updateClock();
+            showToast(is24 ? 'Switched to 24-Hour format' : 'Switched to 12-Hour format');
+        }
+
+        function setSearchEngine(name) {
+            currentEngine = name;
+            document.querySelectorAll('#customizeDrawer .cust-item:nth-child(3) .cust-pill-btn').forEach(b => b.classList.remove('active'));
+            const input = document.getElementById('nt-search');
+            if (input) input.placeholder = `Search with ${name}`;
+            showToast('Default search engine set to ' + name);
+        }
+
+        function setAiEngine(name) {
+            currentAi = name;
+            showToast('AI engine set to ' + name);
+        }
+
+        // ── 8. TOAST (NO ICONS / NO EMOJIS) ──
+        let toastTimeout;
+        function showToast(msg) {
+            const t = document.getElementById('toastNotify');
+            const m = document.getElementById('toastMsg');
+            if (!t || !m) return;
+            m.innerText = msg;
+            t.classList.add('show');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                t.classList.remove('show');
+            }, 2500);
+        }
+
+        // ── 9. INSTALL TAB OS SWITCHER ──
+        function switchInstallOS(os) {
+            currentInstallOs = os;
+            const btnWin = document.getElementById('btn-inst-win');
+            const btnLin = document.getElementById('btn-inst-lin');
+            const secWin = document.getElementById('inst-section-win');
+            const secLin = document.getElementById('inst-section-lin');
+
+            if (os === 'win') {
+                btnWin.classList.add('active');
+                btnLin.classList.remove('active');
+                secWin.style.display = 'block';
+                secLin.style.display = 'none';
+            } else {
+                btnLin.classList.add('active');
+                btnWin.classList.remove('active');
+                secLin.style.display = 'block';
+                secWin.style.display = 'none';
+            }
+        }
+
+        function copyText(str, btn) {
+            navigator.clipboard.writeText(str).then(() => {
+                const orig = btn.innerHTML;
+                btn.classList.add('copied');
+                btn.innerHTML = '<span>Copied!</span>';
+                setTimeout(() => {
+                    btn.classList.remove('copied');
+                    btn.innerHTML = orig;
+                }, 2000);
+            });
+        }
+
+        function triggerTabRefresh() {
+            showToast('Tab reloaded');
+            updateClock();
+        }
+
+        // ── 10. CLOCKS ──
+        function updateClock() {
+            const now = new Date();
+            let h = now.getHours();
+            const m = String(now.getMinutes()).padStart(2, '0');
+            const ampm = h >= 12 ? 'PM' : 'AM';
+
+            let displayDigits = '';
+            if (use24Hour) {
+                const hStr = String(h).padStart(2, '0');
+                displayDigits = `${hStr}<em>:</em>${m}`;
+            } else {
+                let h12 = h % 12 || 12;
+                displayDigits = `${String(h12).padStart(2, '0')}<em>:</em>${m}`;
+            }
+
+            const clockDigitsEl = document.getElementById('nt-clock-digits');
+            const clockAmpmEl = document.getElementById('nt-clock-ampm');
+            const idleClockEl = document.getElementById('nt-idle-clock');
+            const dateEl = document.getElementById('nt-date');
+            const dtTime = document.getElementById('dtTime');
+            const dtDate = document.getElementById('dtDate');
+
+            if (clockDigitsEl) clockDigitsEl.innerHTML = displayDigits;
+            if (clockAmpmEl) clockAmpmEl.innerText = use24Hour ? '' : ampm;
+            if (idleClockEl) idleClockEl.innerHTML = use24Hour ? displayDigits : `${displayDigits}<span style="font-size:0.45em;letter-spacing:0.08em;margin-left:4px">${ampm}</span>`;
+
+            const dateStr = `${DAYS[now.getDay()].toUpperCase()} · ${MONTHS[now.getMonth()].toUpperCase()} ${now.getDate()}, ${now.getFullYear()}`;
+            if (dateEl) dateEl.textContent = dateStr;
+
+            if (dtTime) dtTime.innerText = `${String(now.getHours()).padStart(2, '0')}:${m}`;
+            if (dtDate) dtDate.innerText = `${DAYS[now.getDay()]}, ${MONTHS[now.getMonth()]} ${now.getDate()}`;
+        }
+
+        document.getElementById('nt-time').addEventListener('click', () => {
+            setClockFormat(!use24Hour);
+        });
+
+        // Search Input handling
+        const searchInput = document.getElementById('nt-search');
+        if (searchInput) {
+            searchInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    const q = searchInput.value.trim();
+                    if (!q) return;
+                    if (e.ctrlKey) {
+                        const aiUrl = currentAi === 'ChatGPT' ? `https://chatgpt.com/?q=${encodeURIComponent(q)}` : `https://gemini.google.com/app?q=${encodeURIComponent(q)}`;
+                        window.open(aiUrl, '_blank');
+                    } else {
+                        const engineUrls = {
+                            'Google': `https://www.google.com/search?q=${encodeURIComponent(q)}`,
+                            'DuckDuckGo': `https://duckduckgo.com/?q=${encodeURIComponent(q)}`,
+                            'Bing': `https://www.bing.com/search?q=${encodeURIComponent(q)}`,
+                            'Brave': `https://search.brave.com/search?q=${encodeURIComponent(q)}`
+                        };
+                        window.open(engineUrls[currentEngine] || engineUrls['Google'], '_blank');
+                    }
+                }
+            });
+        }
+
+        // ── 11. CUSTOM OS CONTEXT MENU ──
+        const ctxMenu = document.getElementById('osContextMenu');
+        let desktopIconsVisible = true;
+        let currentIconSize = 'medium';
+
+        function initContextMenu() {
+            window.addEventListener('contextmenu', (e) => {
+                // If user right-clicks inside text input/textarea, allow browser native text menu
+                if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') {
+                    return;
+                }
+
+                e.preventDefault();
+                e.stopPropagation();
+
+                renderContextMenu(e);
+                openContextMenu(e.clientX, e.clientY);
+            });
+
+            window.addEventListener('click', (e) => {
+                if (ctxMenu && !ctxMenu.contains(e.target)) {
+                    closeContextMenu();
+                }
+            });
+
+            window.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') closeContextMenu();
+                if (e.key === 'F5') {
+                    e.preventDefault();
+                    refreshDesktop();
+                }
+            });
+
+            window.addEventListener('resize', closeContextMenu);
+            window.addEventListener('scroll', closeContextMenu);
+        }
+
+        function openContextMenu(x, y) {
+            if (!ctxMenu) return;
+            ctxMenu.style.display = 'flex';
+
+            const w = ctxMenu.offsetWidth || 230;
+            const h = ctxMenu.offsetHeight || 360;
+
+            let finalX = x;
+            let finalY = y;
+
+            if (x + w > window.innerWidth - 8) {
+                finalX = Math.max(8, x - w);
+            }
+            if (y + h > window.innerHeight - 8) {
+                finalY = Math.max(8, y - h);
+            }
+
+            ctxMenu.style.left = `${finalX}px`;
+            ctxMenu.style.top = `${finalY}px`;
+
+            // Adjust submenus if near right edge
+            const submenus = ctxMenu.querySelectorAll('.ctx-submenu');
+            submenus.forEach(sub => {
+                if (finalX + w + 180 > window.innerWidth) {
+                    sub.classList.add('flip-left');
+                } else {
+                    sub.classList.remove('flip-left');
+                }
+            });
+
+            requestAnimationFrame(() => {
+                ctxMenu.classList.add('active');
+            });
+        }
+
+        function closeContextMenu() {
+            if (!ctxMenu) return;
+            ctxMenu.classList.remove('active');
+            setTimeout(() => {
+                if (!ctxMenu.classList.contains('active')) {
+                    ctxMenu.style.display = 'none';
+                }
+            }, 120);
+        }
+
+        function renderContextMenu(e) {
+            const shortcut = e.target.closest('.desktop-shortcut');
+            const browserWin = e.target.closest('#browserWindow');
+
+            if (shortcut) {
+                const title = shortcut.getAttribute('title') || 'Shortcut';
+                ctxMenu.innerHTML = `
+                    <div class="ctx-item" onclick="launchShortcutFromCtx('${title}')">
+                        <div class="ctx-left">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+                            <span><strong>Open</strong> ${title}</span>
+                        </div>
+                    </div>
+                    <div class="ctx-separator"></div>
+                    <div class="ctx-item" onclick="showToast('${title} is a Pratibimb system shortcut'); closeContextMenu();">
+                        <div class="ctx-left">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
+                            <span>Properties</span>
+                        </div>
+                    </div>
+                    ${title === 'Recycle Bin' ? `
+                    <div class="ctx-separator"></div>
+                    <div class="ctx-item" onclick="emptyTrash(); closeContextMenu();">
+                        <div class="ctx-left">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#f87171" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                            <span>Empty Recycle Bin</span>
+                        </div>
+                    </div>` : ''}
+                `;
+                return;
+            }
+
+            if (browserWin) {
+                ctxMenu.innerHTML = `
+                    <div class="ctx-item" onclick="triggerTabRefresh(); closeContextMenu();">
+                        <div class="ctx-left">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
+                            <span>Reload Tab</span>
+                        </div>
+                        <span class="ctx-kbd">Ctrl+R</span>
+                    </div>
+                    <div class="ctx-item" onclick="switchBrowserTab('newtab'); closeContextMenu();">
+                        <div class="ctx-left">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polygon points="12 8 8 12 12 16 12 8"></polygon></svg>
+                            <span>New Tab</span>
+                        </div>
+                    </div>
+                    <div class="ctx-separator"></div>
+                    <div class="ctx-item" onclick="toggleCustomizeDrawer(); closeContextMenu();">
+                        <div class="ctx-left">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+                            <span>Customize New Tab...</span>
+                        </div>
+                    </div>
+                    <div class="ctx-item" onclick="toggleIdleMode(); closeContextMenu();">
+                        <div class="ctx-left">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                            <span>Idle Breathing Mode</span>
+                        </div>
+                        <span class="ctx-kbd">Ctrl+I</span>
+                    </div>
+                    <div class="ctx-separator"></div>
+                    <div class="ctx-item" onclick="switchBrowserTab('github'); closeContextMenu();">
+                        <div class="ctx-left">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.008-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
+                            <span>View GitHub Repository</span>
+                        </div>
+                    </div>
+                    <div class="ctx-item" onclick="minimizeBrowserWindow(); closeContextMenu();">
+                        <div class="ctx-left">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                            <span>Minimize Window</span>
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+
+            // Default Desktop Menu
+            ctxMenu.innerHTML = `
+                <div class="ctx-item has-sub">
+                    <div class="ctx-left">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+                        <span>View</span>
+                    </div>
+                    <svg class="ctx-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                    <div class="ctx-submenu">
+                        <div class="ctx-item" onclick="setIconsSize('large'); closeContextMenu();">
+                            <div class="ctx-left">
+                                <span class="ctx-check">${currentIconSize === 'large' ? '✓' : ''}</span>
+                                <span>Large Icons</span>
+                            </div>
+                        </div>
+                        <div class="ctx-item" onclick="setIconsSize('medium'); closeContextMenu();">
+                            <div class="ctx-left">
+                                <span class="ctx-check">${currentIconSize === 'medium' ? '✓' : ''}</span>
+                                <span>Medium Icons</span>
+                            </div>
+                        </div>
+                        <div class="ctx-item" onclick="setIconsSize('small'); closeContextMenu();">
+                            <div class="ctx-left">
+                                <span class="ctx-check">${currentIconSize === 'small' ? '✓' : ''}</span>
+                                <span>Small Icons</span>
+                            </div>
+                        </div>
+                        <div class="ctx-separator"></div>
+                        <div class="ctx-item" onclick="toggleDesktopIcons(); closeContextMenu();">
+                            <div class="ctx-left">
+                                <span class="ctx-check">${desktopIconsVisible ? '✓' : ''}</span>
+                                <span>Show Desktop Icons</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="ctx-item" onclick="refreshDesktop(); closeContextMenu();">
+                    <div class="ctx-left">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
+                        <span>Refresh</span>
+                    </div>
+                    <span class="ctx-kbd">F5</span>
+                </div>
+
+                <div class="ctx-separator"></div>
+
+                <div class="ctx-item" onclick="cycleNextWallpaper(); closeContextMenu();">
+                    <div class="ctx-left">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="2"><polygon points="5 4 15 12 5 20 5 4"></polygon><line x1="19" y1="5" x2="19" y2="19"></line></svg>
+                        <span>Next Desktop Background</span>
+                    </div>
+                </div>
+
+                <div class="ctx-item" onclick="toggleWindow('folderWindow'); closeContextMenu();">
+                    <div class="ctx-left">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#ffd54f" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+                        <span>Wallpapers Library</span>
+                    </div>
+                </div>
+
+                <div class="ctx-item" onclick="document.getElementById('imageInput').click(); closeContextMenu();">
+                    <div class="ctx-left">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+                        <span>Import Wallpaper...</span>
+                    </div>
+                </div>
+
+                <div class="ctx-separator"></div>
+
+                <div class="ctx-item" onclick="toggleWindow('musicPlayerWindow'); closeContextMenu();">
+                    <div class="ctx-left">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#f472b6" stroke-width="2"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg>
+                        <span>Music Player</span>
+                    </div>
+                </div>
+
+                <div class="ctx-item" onclick="restoreBrowserWindow(); switchBrowserTab('newtab'); closeContextMenu();">
+                    <div class="ctx-left">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polygon points="12 8 8 12 12 16 12 8"></polygon></svg>
+                        <span>Open New Tab Browser</span>
+                    </div>
+                </div>
+
+                <div class="ctx-item" onclick="toggleWindow('thisPcWindow'); closeContextMenu();">
+                    <div class="ctx-left">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>
+                        <span>This PC</span>
+                    </div>
+                </div>
+
+                <div class="ctx-separator"></div>
+
+                <div class="ctx-item" onclick="toggleIdleMode(); closeContextMenu();">
+                    <div class="ctx-left">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                        <span>Idle Breathing Mode</span>
+                    </div>
+                    <span class="ctx-kbd">Ctrl+I</span>
+                </div>
+
+                <div class="ctx-item" onclick="toggleCustomizeDrawer(); restoreBrowserWindow(); switchBrowserTab('newtab'); closeContextMenu();">
+                    <div class="ctx-left">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+                        <span>Personalize & Settings</span>
+                    </div>
+                </div>
+            `;
+        }
+
+        function launchShortcutFromCtx(title) {
+            closeContextMenu();
+            const map = {
+                'This PC': 'thisPcWindow',
+                'Recycle Bin': 'recycleBinWindow',
+                'notes.txt': 'devNotesWindow',
+                'Music Player': 'musicPlayerWindow'
+            };
+            if (map[title]) {
+                toggleWindow(map[title]);
+            }
+        }
+
+        function refreshDesktop() {
+            const container = document.getElementById('desktopIcons') || document.querySelector('.desktop-icons');
+            if (container) {
+                container.style.transition = 'opacity 0.1s ease';
+                container.style.opacity = '0.3';
+                setTimeout(() => { container.style.opacity = '1'; }, 160);
+            }
+            showToast('Desktop refreshed');
+        }
+
+        function cycleNextWallpaper() {
+            const cards = Array.from(document.querySelectorAll('.folder-grid .wallpaper-card'));
+            if (!cards.length) return;
+            let activeIdx = cards.findIndex(c => c.classList.contains('active'));
+            const nextIdx = (activeIdx + 1) % cards.length;
+            cards[nextIdx].click();
+        }
+
+        function toggleDesktopIcons() {
+            const container = document.getElementById('desktopIcons') || document.querySelector('.desktop-icons');
+            if (!container) return;
+            desktopIconsVisible = !desktopIconsVisible;
+            if (desktopIconsVisible) {
+                container.classList.remove('is-hidden');
+                container.style.display = 'flex';
+                showToast('Desktop icons visible');
+            } else {
+                container.classList.add('is-hidden');
+                container.style.display = 'none';
+                showToast('Desktop icons hidden');
+            }
+        }
+
+        function setIconsSize(size) {
+            const container = document.getElementById('desktopIcons') || document.querySelector('.desktop-icons');
+            if (!container) return;
+            currentIconSize = size;
+            container.classList.remove('icons-large', 'icons-small');
+            if (size === 'large') {
+                container.classList.add('icons-large');
+                showToast('Large icons view');
+            } else if (size === 'small') {
+                container.classList.add('icons-small');
+                showToast('Small icons view');
+            } else {
+                showToast('Medium icons view');
+            }
+        }
+
+        // Initialize immediately
+        updateClock();
+        setInterval(updateClock, 1000);
+        setWallpaper('assets/wallpapers/hillock-waters.jpg');
+        initMusicPlayer();
+        initContextMenu();
     </script>
 </body>
 </html>
