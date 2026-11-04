@@ -5,6 +5,7 @@
 ***Pratibimb*** (Hindi for *reflection*) is a Chromium extension that syncs your Windows or Linux desktop wallpaper to your New Tab page — live, automatically, every time. The whole UI adapts to whatever wallpaper you're rocking. Moody dark wallpaper? Moody vibes. Bright summer meadow? You get the idea.
 
 ---
+<a href="https://suntzv.github.io/pratibimb">Try for yourself here</a>
 
 <div align="center">
   <img src="assets/hydrated_sap.png" width="49%" />
@@ -18,10 +19,8 @@
   <sub>idle</sub>
   <br><br>
   <sub>looks different every time. that's the whole point.</sub>
-  Try for yourself <a href="https://suntzv.github.io/pratibimb">here</a>
+  <br>
 </div>
-
-> https://suntzv.github.io/pratibimb
 
 ---
 
