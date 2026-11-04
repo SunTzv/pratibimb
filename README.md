@@ -18,7 +18,9 @@
   <sub>idle</sub>
   <br><br>
   <sub>looks different every time. that's the whole point.</sub>
+  <sub>Try for yourself </sub> <a href="https://suntzv.github.io/pratibimb">here</a>
 </div>
+> https://suntzv.github.io/pratibimb
 
 ---
 
