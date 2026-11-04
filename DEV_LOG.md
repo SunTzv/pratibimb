@@ -72,6 +72,12 @@ The 72-hour mind-fking debug session. What was supposed to be a simple "auto-rot
 - This guy helped me test on windows: dennis-rodman91
 - 1.9.2 installation script fixes and color sync was not working from the browser based sync
 
+---
+
+### same version lmao *(November 5, 2026)*
+- updated index.html 
+- its now supposed to be a demo? yeah
+- https://suntzv.github.io/pratibimb/ 
 
 ---
 
