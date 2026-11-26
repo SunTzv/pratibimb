@@ -46,7 +46,7 @@ Windows 11 is *very* dramatic about local `.exe` files talking to browsers. Here
 | :--- | :--- |
 | **Windows 11** | ✅ Perfect on Chrome, Brave, and Edge |
 | **Windows 10 / Tiny10** | ✅ Perfect on Chrome, Brave, and Edge |
-| **Linux (Cinnamon)** | ✅ Perfect via CLI setup |
+| **Linux (Mint / Fedora KDE & GNOME)** | ✅ Perfect via CLI setup |
 
 ---
 

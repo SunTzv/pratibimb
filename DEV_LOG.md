@@ -81,6 +81,17 @@ The 72-hour mind-fking debug session. What was supposed to be a simple "auto-rot
 
 ---
 
+### distro hopping tax *(November 26, 2026)*
+
+switched from linux mint to fedora and of course pratibimb immediately stopped syncing. classic.
+
+- fedora kde uses newer plasma commands and hides default wallpapers inside theme folders, so the host was basically yelling into the void
+- also fedora ships `.jxl` wallpapers by default which the browser couldn't load directly, so now we convert them on the fly
+- fixed an old bug where it kept showing the last picked wallpaper instead of actually checking your real desktop wallpaper
+- fedora (kde & gnome) works now, mint and windows 10 still untouched
+
+---
+
 ## Takeaway
 
 Systems programming is basically:
