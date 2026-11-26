@@ -24,7 +24,17 @@ echo -e "  ${BLUE}[1/5]${NC} Checking dependencies"
 for cmd in g++ unzip curl; do
     if ! command -v $cmd &> /dev/null; then
         echo -e "    ${RED}✗${NC} Error: $cmd is not installed."
-        echo "    Please install it (e.g. sudo apt install $cmd) and run this script again."
+        if command -v dnf &> /dev/null; then
+            pkg="$cmd"
+            [ "$cmd" = "g++" ] && pkg="gcc-c++"
+            echo "    Please install it (e.g. sudo dnf install $pkg) and run this script again."
+        elif command -v pacman &> /dev/null; then
+            pkg="$cmd"
+            [ "$cmd" = "g++" ] && pkg="gcc"
+            echo "    Please install it (e.g. sudo pacman -S $pkg) and run this script again."
+        else
+            echo "    Please install it (e.g. sudo apt install $cmd) and run this script again."
+        fi
         exit 1
     fi
 done
