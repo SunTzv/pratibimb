@@ -1,9 +1,11 @@
 #include <iostream>
 #include <fstream>
+#include <sstream>
 #include <string>
 #include <vector>
 #include <cstdlib>
 #include <algorithm>
+#include <ctime>
 #ifdef _WIN32
 #include <io.h>
 #include <fcntl.h>
@@ -15,6 +17,8 @@
 #include <unistd.h>
 #include <limits.h>
 #include <dirent.h>
+#include <sys/stat.h>
+#include <sys/wait.h>
 #endif
 #include <cstdint>
 
@@ -70,76 +74,432 @@ string getWallpapersDir() {
 }
 
 #ifndef _WIN32
-string exec(const char* cmd) {
-    std::array<char, 128> buffer;
+string trimWhitespace(const string& s) {
+    size_t start = s.find_first_not_of(" \t\r\n");
+    if (start == string::npos) return "";
+    size_t end = s.find_last_not_of(" \t\r\n");
+    return s.substr(start, end - start + 1);
+}
+
+string urlDecode(const string& s) {
+    string out;
+    out.reserve(s.size());
+    for (size_t i = 0; i < s.size(); ++i) {
+        if (s[i] == '%' && i + 2 < s.size()) {
+            auto hexVal = [](char c) -> int {
+                if (c >= '0' && c <= '9') return c - '0';
+                if (c >= 'a' && c <= 'f') return 10 + (c - 'a');
+                if (c >= 'A' && c <= 'F') return 10 + (c - 'A');
+                return -1;
+            };
+            int hi = hexVal(s[i + 1]);
+            int lo = hexVal(s[i + 2]);
+            if (hi >= 0 && lo >= 0) {
+                out.push_back(static_cast<char>((hi << 4) | lo));
+                i += 2;
+                continue;
+            }
+        }
+        out.push_back(s[i]);
+    }
+    return out;
+}
+
+string stripFileUri(string path) {
+    path = trimWhitespace(path);
+    if (path.size() >= 2 &&
+        ((path.front() == '\'' && path.back() == '\'') ||
+         (path.front() == '"' && path.back() == '"'))) {
+        path = path.substr(1, path.length() - 2);
+    }
+    if (path.rfind("file://", 0) == 0) {
+        path = urlDecode(path.substr(7));
+    }
+    return trimWhitespace(path);
+}
+
+string shellQuote(const string& s) {
+    string out = "'";
+    for (char c : s) {
+        if (c == '\'') out += "'\\''";
+        else out += c;
+    }
+    out += "'";
+    return out;
+}
+
+bool fileExists(const string& path) {
+    if (path.empty()) return false;
+    struct stat st;
+    return stat(path.c_str(), &st) == 0 && S_ISREG(st.st_mode);
+}
+
+bool isDirectory(const string& path) {
+    if (path.empty()) return false;
+    struct stat st;
+    return stat(path.c_str(), &st) == 0 && S_ISDIR(st.st_mode);
+}
+
+string canonicalPath(const string& path) {
+    char buf[PATH_MAX];
+    if (realpath(path.c_str(), buf) != nullptr) {
+        return string(buf);
+    }
+    return path;
+}
+
+bool commandExists(const string& cmd) {
+    string check = "command -v " + shellQuote(cmd) + " >/dev/null 2>&1";
+    return system(check.c_str()) == 0;
+}
+
+string execRaw(const char* cmd) {
+    std::array<char, 256> buffer;
     string result;
     std::unique_ptr<FILE, decltype(&pclose)> pipe(popen(cmd, "r"), pclose);
     if (!pipe) return "";
     while (fgets(buffer.data(), buffer.size(), pipe.get()) != nullptr) {
         result += buffer.data();
     }
-    if (!result.empty() && result.back() == '\n') result.pop_back();
-    if (result.rfind("file://", 0) == 0) result = result.substr(7);
-    if (!result.empty() && result.front() == '\'' && result.back() == '\'') {
-        result = result.substr(1, result.length() - 2);
-        if (result.rfind("file://", 0) == 0) result = result.substr(7);
-    }
-    return result;
+    return trimWhitespace(result);
 }
 
-string getLinuxWallpaperPath() {
-    string currentFile = getExecutableDir() + "/../current_wallpaper.txt";
-    ifstream cf(currentFile);
-    if (cf) {
-        string path;
-        getline(cf, path);
-        if (!path.empty()) return path;
+string exec(const char* cmd) {
+    return stripFileUri(execRaw(cmd));
+}
+
+bool execBinary(const string& cmd, vector<unsigned char>& out) {
+    out.clear();
+    FILE* pipe = popen(cmd.c_str(), "r");
+    if (!pipe) return false;
+    std::array<unsigned char, 8192> buf;
+    size_t n = 0;
+    while ((n = fread(buf.data(), 1, buf.size(), pipe)) > 0) {
+        out.insert(out.end(), buf.data(), buf.data() + n);
     }
-    
-    const char* desktop = getenv("XDG_CURRENT_DESKTOP");
-    string desktopStr = desktop ? desktop : "";
-    
-    if (desktopStr.find("GNOME") != string::npos || desktopStr.find("Unity") != string::npos || desktopStr.find("Pantheon") != string::npos || desktopStr.find("Budgie") != string::npos) {
-        string path = exec("gsettings get org.gnome.desktop.background picture-uri-dark 2>/dev/null | tr -d \"'\"");
-        if (path.empty() || path == "") {
-            path = exec("gsettings get org.gnome.desktop.background picture-uri 2>/dev/null | tr -d \"'\"");
+    int status = pclose(pipe);
+    return status != -1 && WIFEXITED(status) && WEXITSTATUS(status) == 0 && !out.empty();
+}
+
+string getHomeDir() {
+    const char* home = getenv("HOME");
+    return home ? string(home) : "";
+}
+
+string getXdgConfigHome() {
+    const char* xdg = getenv("XDG_CONFIG_HOME");
+    if (xdg && *xdg) return string(xdg);
+    string home = getHomeDir();
+    return home.empty() ? "" : home + "/.config";
+}
+
+string readIniKey(const string& filePath, const string& sectionHeader, const string& key) {
+    ifstream f(filePath);
+    if (!f) return "";
+    string line;
+    bool inSection = sectionHeader.empty();
+    string prefix = key + "=";
+    while (getline(f, line)) {
+        string trimmed = trimWhitespace(line);
+        if (trimmed.empty() || trimmed[0] == '#' || trimmed[0] == ';') continue;
+        if (trimmed.front() == '[' && trimmed.back() == ']') {
+            inSection = (trimmed == sectionHeader);
+            continue;
         }
-        if (path.rfind("file://", 0) == 0) path = path.substr(7);
-        return path;
-    } else if (desktopStr.find("KDE") != string::npos) {
-        string path = exec("kreadconfig5 --file plasma-org.kde.plasma.desktop-appletsrc --group Containments --group 1 --group Wallpaper --group org.kde.image --group General --key Image 2>/dev/null");
-        if (path.empty()) {
-            path = exec("grep '^Image=' ~/.config/plasma-org.kde.plasma.desktop-appletsrc 2>/dev/null | tail -n 1 | cut -d '=' -f 2 | tr -d '\\n'");
+        if (inSection && trimmed.rfind(prefix, 0) == 0) {
+            return trimWhitespace(trimmed.substr(prefix.size()));
         }
-        if (path.rfind("file://", 0) == 0) path = path.substr(7);
-        return path;
-    } else if (desktopStr.find("XFCE") != string::npos) {
-        return exec("xfconf-query -c xfce4-desktop -p /backdrop/screen0/monitor0/workspace0/last-image 2>/dev/null");
-    } else if (desktopStr.find("MATE") != string::npos) {
-        return exec("gsettings get org.mate.background picture-filename 2>/dev/null | tr -d \"'\"");
-    } else if (desktopStr.find("Cinnamon") != string::npos || desktopStr.find("X-Cinnamon") != string::npos) {
-        string path = exec("gsettings get org.cinnamon.desktop.background picture-uri 2>/dev/null | tr -d \"'\"");
-        if (path.rfind("file://", 0) == 0) path = path.substr(7);
-        return path;
     }
     return "";
 }
 
-void setLinuxWallpaper(const string& path) {
+string findBestImageInDir(const string& dirPath) {
+    DIR* dir = opendir(dirPath.c_str());
+    if (!dir) return "";
+    vector<string> candidates;
+    struct dirent* entry;
+    while ((entry = readdir(dir)) != nullptr) {
+        string name = entry->d_name;
+        if (name == "." || name == "..") continue;
+        string full = dirPath + "/" + name;
+        if (!fileExists(full)) continue;
+        string lower = name;
+        for (auto& c : lower) c = tolower(static_cast<unsigned char>(c));
+        if (lower.size() >= 4) {
+            string ext4 = lower.substr(lower.size() - 4);
+            string ext5 = lower.size() >= 5 ? lower.substr(lower.size() - 5) : "";
+            if (ext4 == ".jpg" || ext4 == ".png" || ext4 == ".jxl" || ext4 == ".gif" ||
+                ext4 == ".bmp" || ext5 == ".jpeg" || ext5 == ".webp" || ext5 == ".avif") {
+                candidates.push_back(full);
+            }
+        }
+    }
+    closedir(dir);
+    if (candidates.empty()) return "";
+
+    for (const char* pref : {"1920x1080", "2560x1440", "3840x2160", "5120x2880"}) {
+        string marker = string("/") + pref + ".";
+        for (const string& c : candidates) {
+            if (c.find(marker) != string::npos) return canonicalPath(c);
+        }
+    }
+    sort(candidates.begin(), candidates.end());
+    return canonicalPath(candidates.back());
+}
+
+string getKdeTool(const vector<string>& names) {
+    for (const auto& name : names) {
+        if (commandExists(name)) return name;
+    }
+    return "";
+}
+
+bool isKdeDarkTheme() {
+    string kread = getKdeTool({"kreadconfig6", "kreadconfig5"});
+    string colorScheme;
+    string lookAndFeel;
+    if (!kread.empty()) {
+        colorScheme = execRaw((kread + " --file kdeglobals --group General --key ColorScheme 2>/dev/null").c_str());
+        lookAndFeel = execRaw((kread + " --file kdeglobals --group KDE --key LookAndFeelPackage 2>/dev/null").c_str());
+    } else {
+        string cfg = getXdgConfigHome() + "/kdeglobals";
+        colorScheme = readIniKey(cfg, "[General]", "ColorScheme");
+        lookAndFeel = readIniKey(cfg, "[KDE]", "LookAndFeelPackage");
+    }
+    string combined = colorScheme + " " + lookAndFeel;
+    for (auto& c : combined) c = tolower(static_cast<unsigned char>(c));
+    return combined.find("dark") != string::npos;
+}
+
+string resolveKdeWallpaperPath(string path) {
+    path = stripFileUri(path);
+    if (path.empty()) return "";
+
+    if (path[0] != '/') {
+        string home = getHomeDir();
+        vector<string> searchRoots;
+        if (!home.empty()) searchRoots.push_back(home + "/.local/share/wallpapers/" + path);
+        searchRoots.push_back("/usr/share/wallpapers/" + path);
+        for (const auto& candidate : searchRoots) {
+            if (fileExists(candidate) || isDirectory(candidate)) {
+                path = candidate;
+                break;
+            }
+        }
+    }
+
+    if (isDirectory(path)) {
+        bool dark = isKdeDarkTheme();
+        vector<string> subdirs;
+        if (dark) subdirs.push_back(path + "/contents/images_dark");
+        subdirs.push_back(path + "/contents/images");
+        if (!dark) subdirs.push_back(path + "/contents/images_dark");
+        subdirs.push_back(path);
+
+        for (const auto& sub : subdirs) {
+            if (isDirectory(sub)) {
+                string found = findBestImageInDir(sub);
+                if (!found.empty()) return found;
+            }
+        }
+        return "";
+    }
+
+    return fileExists(path) ? canonicalPath(path) : path;
+}
+
+string getKdeWallpaperPath() {
+    string qdbusTool = getKdeTool({"qdbus-qt6", "qdbus6", "qdbus", "qdbus-qt5"});
+    if (!qdbusTool.empty()) {
+        string dbusOut = execRaw((qdbusTool + " org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.wallpaper 0 2>/dev/null").c_str());
+        istringstream iss(dbusOut);
+        string line;
+        while (getline(iss, line)) {
+            if (line.rfind("Image:", 0) == 0) {
+                string val = stripFileUri(line.substr(6));
+                if (!val.empty()) {
+                    string resolved = resolveKdeWallpaperPath(val);
+                    if (fileExists(resolved)) return resolved;
+                }
+            }
+        }
+    }
+
+    string kread = getKdeTool({"kreadconfig6", "kreadconfig5"});
+    if (!kread.empty()) {
+        string path = execRaw((kread + " --file plasma-org.kde.plasma.desktop-appletsrc --group Containments --group 1 --group Wallpaper --group org.kde.image --group General --key Image 2>/dev/null").c_str());
+        string resolved = resolveKdeWallpaperPath(path);
+        if (fileExists(resolved)) return resolved;
+    }
+
+    string appletsRc = getXdgConfigHome() + "/plasma-org.kde.plasma.desktop-appletsrc";
+    ifstream af(appletsRc);
+    if (af) {
+        string line;
+        bool inWallpaperGeneral = false;
+        string anyImage;
+        while (getline(af, line)) {
+            string trimmed = trimWhitespace(line);
+            if (!trimmed.empty() && trimmed.front() == '[' && trimmed.back() == ']') {
+                inWallpaperGeneral = (trimmed.find("[Wallpaper][org.kde.image][General]") != string::npos);
+                continue;
+            }
+            if (trimmed.rfind("Image=", 0) == 0) {
+                string val = trimWhitespace(trimmed.substr(6));
+                if (!val.empty()) {
+                    if (inWallpaperGeneral) {
+                        string resolved = resolveKdeWallpaperPath(val);
+                        if (fileExists(resolved)) return resolved;
+                    }
+                    if (anyImage.empty()) anyImage = val;
+                }
+            }
+        }
+        if (!anyImage.empty()) {
+            string resolved = resolveKdeWallpaperPath(anyImage);
+            if (fileExists(resolved)) return resolved;
+        }
+    }
+
+    string lookAndFeel;
+    if (!kread.empty()) {
+        lookAndFeel = execRaw((kread + " --file kdeglobals --group KDE --key LookAndFeelPackage 2>/dev/null").c_str());
+    }
+    if (lookAndFeel.empty()) {
+        lookAndFeel = readIniKey(getXdgConfigHome() + "/kdeglobals", "[KDE]", "LookAndFeelPackage");
+    }
+    if (!lookAndFeel.empty()) {
+        string home = getHomeDir();
+        vector<string> lafDefaults;
+        if (!home.empty()) lafDefaults.push_back(home + "/.local/share/plasma/look-and-feel/" + lookAndFeel + "/contents/defaults");
+        lafDefaults.push_back("/usr/share/plasma/look-and-feel/" + lookAndFeel + "/contents/defaults");
+        for (const auto& defPath : lafDefaults) {
+            string img = readIniKey(defPath, "[Wallpaper]", "Image");
+            if (!img.empty()) {
+                string resolved = resolveKdeWallpaperPath(img);
+                if (fileExists(resolved)) return resolved;
+            }
+        }
+    }
+
+    string fallbackDefault = resolveKdeWallpaperPath("Default");
+    if (fileExists(fallbackDefault)) return fallbackDefault;
+
+    return "";
+}
+
+string resolveGnomeXmlWallpaper(const string& xmlPath) {
+    ifstream xf(xmlPath);
+    if (!xf) return "";
+    string content((istreambuf_iterator<char>(xf)), istreambuf_iterator<char>());
+    vector<string> files;
+    size_t pos = 0;
+    while ((pos = content.find("<file>", pos)) != string::npos) {
+        size_t start = pos + 6;
+        size_t end = content.find("</file>", start);
+        if (end == string::npos) break;
+        string candidate = stripFileUri(content.substr(start, end - start));
+        if (fileExists(candidate)) files.push_back(candidate);
+        pos = end + 7;
+    }
+    if (files.empty()) return "";
+    if (files.size() >= 2) {
+        time_t now = time(nullptr);
+        struct tm* lt = localtime(&now);
+        bool isNight = (lt && (lt->tm_hour >= 18 || lt->tm_hour < 6));
+        return isNight ? files.back() : files.front();
+    }
+    return files.front();
+}
+
+string getGnomeWallpaperPath() {
+    string colorScheme = execRaw("gsettings get org.gnome.desktop.interface color-scheme 2>/dev/null");
+    bool preferDark = (colorScheme.find("prefer-dark") != string::npos);
+
+    vector<string> keys = preferDark
+        ? vector<string>{"picture-uri-dark", "picture-uri"}
+        : vector<string>{"picture-uri", "picture-uri-dark"};
+
+    for (const auto& key : keys) {
+        string cmd = "gsettings get org.gnome.desktop.background " + key + " 2>/dev/null";
+        string path = exec(cmd.c_str());
+        if (path.empty()) continue;
+        if (path.size() >= 4 && path.substr(path.size() - 4) == ".xml") {
+            string fromXml = resolveGnomeXmlWallpaper(path);
+            if (!fromXml.empty()) return fromXml;
+        }
+        if (fileExists(path)) return path;
+    }
+    return "";
+}
+
+string getLinuxWallpaperPath() {
     const char* desktop = getenv("XDG_CURRENT_DESKTOP");
     string desktopStr = desktop ? desktop : "";
-    
+    string path;
+
+    if (desktopStr.find("GNOME") != string::npos || desktopStr.find("Unity") != string::npos || desktopStr.find("Pantheon") != string::npos || desktopStr.find("Budgie") != string::npos) {
+        path = getGnomeWallpaperPath();
+    } else if (desktopStr.find("KDE") != string::npos) {
+        path = getKdeWallpaperPath();
+    } else if (desktopStr.find("XFCE") != string::npos) {
+        path = exec("xfconf-query -c xfce4-desktop -p /backdrop/screen0/monitor0/workspace0/last-image 2>/dev/null");
+    } else if (desktopStr.find("MATE") != string::npos) {
+        path = exec("gsettings get org.mate.background picture-filename 2>/dev/null");
+    } else if (desktopStr.find("Cinnamon") != string::npos || desktopStr.find("X-Cinnamon") != string::npos) {
+        path = exec("gsettings get org.cinnamon.desktop.background picture-uri 2>/dev/null");
+    }
+
+    if (!path.empty() && fileExists(path)) {
+        return path;
+    }
+
+    string currentFile = getExecutableDir() + "/../current_wallpaper.txt";
+    ifstream cf(currentFile);
+    if (cf) {
+        string cached;
+        getline(cf, cached);
+        cached = trimWhitespace(cached);
+        if (!cached.empty() && fileExists(cached)) return cached;
+    }
+
+    return path;
+}
+
+void setLinuxWallpaper(const string& rawPath) {
+    string path = canonicalPath(rawPath);
+    const char* desktop = getenv("XDG_CURRENT_DESKTOP");
+    string desktopStr = desktop ? desktop : "";
+
     string currentFile = getExecutableDir() + "/../current_wallpaper.txt";
     ofstream cf(currentFile);
     if (cf) cf << path;
 
+    string uri = "file://" + path;
     if (desktopStr.find("GNOME") != string::npos || desktopStr.find("Unity") != string::npos || desktopStr.find("Pantheon") != string::npos || desktopStr.find("Budgie") != string::npos) {
-        exec(("gsettings set org.gnome.desktop.background picture-uri-dark \"file://" + path + "\"").c_str());
-        exec(("gsettings set org.gnome.desktop.background picture-uri \"file://" + path + "\"").c_str());
+        exec(("gsettings set org.gnome.desktop.background picture-uri-dark " + shellQuote(uri)).c_str());
+        exec(("gsettings set org.gnome.desktop.background picture-uri " + shellQuote(uri)).c_str());
     } else if (desktopStr.find("KDE") != string::npos) {
-        exec(("qdbus org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript \"var Desktops = desktops(); for (i=0;i<Desktops.length;i++) { d = Desktops[i]; d.wallpaperPlugin = 'org.kde.image'; d.currentConfigGroup = Array('Wallpaper', 'org.kde.image', 'General'); d.writeConfig('Image', 'file://" + path + "'); }\"").c_str());
+        bool applied = false;
+        if (commandExists("plasma-apply-wallpaperimage")) {
+            string cmd = "plasma-apply-wallpaperimage " + shellQuote(path) + " >/dev/null 2>&1";
+            applied = (system(cmd.c_str()) == 0);
+        }
+        if (!applied) {
+            string qdbusTool = getKdeTool({"qdbus-qt6", "qdbus6", "qdbus", "qdbus-qt5"});
+            if (!qdbusTool.empty()) {
+                string js = "var Desktops = desktops(); for (var i=0;i<Desktops.length;i++) { var d = Desktops[i]; d.wallpaperPlugin = 'org.kde.image'; d.currentConfigGroup = ['Wallpaper', 'org.kde.image', 'General']; d.writeConfig('Image', " + shellQuote(uri) + "); }";
+                string cmd = qdbusTool + " org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript " + shellQuote(js) + " >/dev/null 2>&1";
+                int ret = system(cmd.c_str());
+                (void)ret;
+            }
+        }
     } else if (desktopStr.find("Cinnamon") != string::npos || desktopStr.find("X-Cinnamon") != string::npos) {
-        exec(("gsettings set org.cinnamon.desktop.background picture-uri \"file://" + path + "\"").c_str());
+        exec(("gsettings set org.cinnamon.desktop.background picture-uri " + shellQuote(uri)).c_str());
+    } else if (desktopStr.find("MATE") != string::npos) {
+        exec(("gsettings set org.mate.background picture-filename " + shellQuote(path)).c_str());
+    } else if (desktopStr.find("XFCE") != string::npos) {
+        exec(("xfconf-query -c xfce4-desktop -p /backdrop/screen0/monitor0/workspace0/last-image -s " + shellQuote(path)).c_str());
     }
 }
 #else
@@ -230,6 +590,11 @@ string extractJsonValue(const string& json, const string& key) {
 }
 
 void processGetWallpaper(const string& wallpaperPath, const string& requestedFilename = "") {
+    if (wallpaperPath.empty()) {
+        logDebug("[ERROR] Empty wallpaper path.");
+        sendMessage("{\"chunk\": \"\", \"done\": true, \"error\": \"not_found\"}");
+        return;
+    }
     ifstream file(wallpaperPath, ios::binary);
     if (!file) {
         logDebug("[ERROR] Could not find Wallpaper at path: " + wallpaperPath);
@@ -270,8 +635,26 @@ void processGetWallpaper(const string& wallpaperPath, const string& requestedFil
             stbi_image_free(pixels);
             base64Image = base64_encode(compressed_buffer);
         } else {
+#ifndef _WIN32
+            vector<unsigned char> converted;
+            bool ok = false;
+            if (commandExists("magick")) {
+                ok = execBinary("magick " + shellQuote(wallpaperPath) + " -resize '3840x2160>' -quality 82 jpg:- 2>/dev/null", converted);
+            }
+            if (!ok && commandExists("ffmpeg")) {
+                ok = execBinary("ffmpeg -v error -i " + shellQuote(wallpaperPath) + " -frames:v 1 -f image2 -c:v mjpeg -q:v 3 pipe:1 2>/dev/null", converted);
+            }
+            if (ok) {
+                logDebug("[STEP 6] Converted image via external tool to JPG. Size: " + to_string(converted.size()));
+                base64Image = base64_encode(converted);
+            } else {
+                logDebug("[WARNING] STB and external converters failed. Falling back to raw base64.");
+                base64Image = base64_encode(buffer);
+            }
+#else
             logDebug("[WARNING] STB failed to parse image. Falling back to raw base64.");
             base64Image = base64_encode(buffer);
+#endif
         }
     }
 
